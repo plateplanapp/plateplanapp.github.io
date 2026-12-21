@@ -37,7 +37,6 @@
   .step p { margin:0; color:var(--muted); font-size:15px; }
   .num { color:var(--accent); font-weight:700; font-size:14px; }
   .signup { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px; max-width:560px; }
-  /* TODO: replace this placeholder with the Tally form embed */
   .tally-placeholder { border:2px dashed var(--line); border-radius:12px; padding:28px; text-align:center; color:var(--muted); }
   .chat { margin-top:24px; max-width:560px; display:flex; flex-direction:column; gap:10px; }
   .bubble { padding:12px 16px; border-radius:16px; font-size:15px; max-width:85%; }
@@ -101,11 +100,13 @@
   <section id="join">
     <h2>Be first when it launches</h2>
     <div class="signup">
-      <div class="tally-placeholder">Waitlist form goes here (email, goal, class year, diet, and "which feature would you use most?")</div>
+      <iframe data-tally-src="https://tally.so/embed/jeMdX1?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1" loading="lazy" width="100%" height="600" frameborder="0" marginheight="0" marginwidth="0" title="PlatePlan waitlist"></iframe>
+      <p class="note">Form not loading? <a href="https://tally.so/r/jeMdX1">Open it here</a>.</p>
     </div>
   </section>
 
   <footer>PlatePlan is an independent student project and is not affiliated with Brandeis University or its dining provider. Nutrition numbers come from the dining hall's published menus and are estimates.</footer>
 </div>
+<script async src="https://tally.so/widgets/embed.js" onload="Tally.loadEmbeds()"></script>
 </body>
 </html>
