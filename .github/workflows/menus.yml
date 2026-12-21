@@ -1,0 +1,27 @@
+name: Update dining menus
+
+on:
+  schedule:
+    - cron: "15 9 * * *"   # every day around 4-5am Boston time
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download menus
+        run: python3 scripts/fetch_menus.py
+      - name: Save changes
+        run: |
+          git config user.name "plateplan-bot"
+          git config user.email "plateplan-bot@users.noreply.github.com"
+          git add data
+          git diff --cached --quiet || git commit -m "Update menus $(date -u +%F)"
+          git push
