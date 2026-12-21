@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+<script>document.documentElement.classList.add("js")</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +10,7 @@
 <style>
   :root { --ink:#1b2a22; --muted:#5d6b63; --bg:#f7f5ef; --card:#fff; --accent:#2f7d4f; --accent-soft:#e4f1e8; --line:#e6e2d8; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  body { overflow-x:clip; margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
   .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
   header { padding:20px 0; font-weight:700; font-size:20px; }
   header span { color:var(--accent); }
@@ -43,6 +44,39 @@
   .bubble.me { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
   .bubble.bot { align-self:flex-start; background:var(--card); border:1px solid var(--line); border-bottom-left-radius:4px; }
   .chat small { color:var(--muted); font-size:13px; }
+
+  /* ---------- Animations ---------- */
+  header { position:sticky; top:0; z-index:10; background:rgba(247,245,239,.85); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); transition:box-shadow .3s; margin:0 -20px; padding:16px 20px; }
+  header.scrolled { box-shadow:0 1px 0 var(--line), 0 6px 20px rgba(0,0,0,.04); }
+  .hero { position:relative; }
+  .hero::before { content:""; position:absolute; z-index:-1; width:520px; height:520px; right:-120px; top:-60px; border-radius:50%; background:radial-gradient(circle, rgba(47,125,79,.18), transparent 65%); animation:drift 14s ease-in-out infinite alternate; }
+  @media (max-width:760px) { .hero::before { width:300px; height:300px; right:-80px; top:20px; } }
+  @keyframes drift { to { transform:translate(-80px,60px) scale(1.15); } }
+  .cta { position:relative; overflow:hidden; transition:transform .2s, box-shadow .2s; }
+  .cta:hover { transform:translateY(-2px); box-shadow:0 10px 24px rgba(47,125,79,.3); }
+  .cta::after { content:""; position:absolute; inset:0; background:linear-gradient(110deg, transparent 30%, rgba(255,255,255,.35) 50%, transparent 70%); transform:translateX(-100%); animation:shine 3.5s ease-in-out 1.6s infinite; }
+  @keyframes shine { 0% { transform:translateX(-100%); } 40%,100% { transform:translateX(100%); } }
+  .plan { transition:transform .3s, box-shadow .3s; }
+  .js .plan.in { animation:float 6s ease-in-out 1.8s infinite; }
+  @keyframes float { 50% { transform:translateY(-8px); } }
+  .step { transition:transform .25s, box-shadow .25s, border-color .25s; }
+  .step:hover { transform:translateY(-4px); box-shadow:0 12px 28px rgba(0,0,0,.07); border-color:#cfe3d6; }
+  .bar { height:8px; background:var(--bg); border-radius:99px; margin-top:14px; overflow:hidden; }
+  .bar i { display:block; height:100%; width:0; background:var(--accent); border-radius:99px; transition:width 1.4s cubic-bezier(.2,.8,.2,1) .2s; }
+  .bar-label { display:flex; justify-content:space-between; font-size:13px; color:var(--muted); margin-top:6px; }
+  .typing { align-self:flex-start; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:14px 16px; display:none; gap:4px; }
+  .typing span { width:7px; height:7px; border-radius:50%; background:var(--muted); animation:blink 1s infinite; }
+  .typing span:nth-child(2) { animation-delay:.15s; } .typing span:nth-child(3) { animation-delay:.3s; }
+  @keyframes blink { 50% { opacity:.25; transform:translateY(-2px); } }
+  /* Reveal: only hide things when JavaScript is running, so the page still works without it */
+  .js .reveal { opacity:0; transform:translateY(24px); transition:opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+  .js .reveal.in { opacity:1; transform:none; }
+  .js .bubble { opacity:0; transform:translateY(10px) scale(.97); transition:opacity .4s, transform .4s; }
+  .js .bubble.in { opacity:1; transform:none; }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation:none !important; transition:none !important; }
+    .js .reveal, .js .bubble { opacity:1; transform:none; }
+  }
   footer { padding:32px 0 48px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); }
   @media (max-width:760px) { .hero, .steps { grid-template-columns:1fr; } h1 { font-size:34px; } }
 </style>
@@ -53,53 +87,56 @@
 
   <div class="hero">
     <div>
-      <h1>Your dining hall, planned around your goals.</h1>
-      <p class="lede">Bulking, cutting, or just trying to eat better? Every day, PlatePlan turns the Usdan and Sherman menus into a meal plan that hits your calories and protein. No more guessing at the salad bar.</p>
-      <a class="cta" href="#join">Join the Brandeis waitlist</a>
-      <p class="note">Free for early signups. Launching spring semester.</p>
+      <h1 class="reveal">Your dining hall, planned around your goals.</h1>
+      <p class="lede reveal">Bulking, cutting, or just trying to eat better? Every day, PlatePlan turns the Usdan and Sherman menus into a meal plan that hits your calories and protein. No more guessing at the salad bar.</p>
+      <a class="cta reveal" href="#join">Join the Brandeis waitlist</a>
+      <p class="note reveal">Free for early signups. Launching spring semester.</p>
     </div>
 
-    <div class="plan" aria-label="Sample plan">
+    <div class="plan reveal" aria-label="Sample plan">
       <div class="plan-top"><h3>Sample lunch</h3><span class="tag">Goal: build muscle</span></div>
       <div class="where">Usdan Kitchen, built from a real menu (Thu, Dec 10)</div>
-      <div class="item"><span>Chicken Tinga</span><small>1 cup</small></div>
-      <div class="item"><span>Refried Beans</span><small>½ cup</small></div>
-      <div class="item"><span>Farro</span><small>½ cup</small></div>
+      <div class="item reveal"><span>Chicken Tinga</span><small>1 cup</small></div>
+      <div class="item reveal"><span>Refried Beans</span><small>½ cup</small></div>
+      <div class="item reveal"><span>Farro</span><small>½ cup</small></div>
       <div class="totals">
-        <div><b>680</b><span>calories</span></div>
-        <div><b>59g</b><span>protein</span></div>
-        <div><b>54g</b><span>carbs</span></div>
-        <div><b>23g</b><span>fat</span></div>
+        <div><b data-count="680" data-unit="">680</b><span>calories</span></div>
+        <div><b data-count="59" data-unit="g">59g</b><span>protein</span></div>
+        <div><b data-count="54" data-unit="g">54g</b><span>carbs</span></div>
+        <div><b data-count="23" data-unit="g">23g</b><span>fat</span></div>
       </div>
+      <div class="bar"><i data-width="39%"></i></div>
+      <div class="bar-label"><span>Daily protein goal</span><span>59 of 150g</span></div>
     </div>
   </div>
 
   <section>
-    <h2>Built around how you actually eat</h2>
+    <h2 class="reveal">Built around how you actually eat</h2>
     <div class="steps">
-      <div class="step"><b>Your diet, your rules</b><p>Vegetarian, vegan, kosher, halal, gluten-free, allergies, foods you hate. Your plan never includes something you won't eat.</p></div>
-      <div class="step"><b>Ate somewhere else? Just say so.</b><p>Grabbed a bagel off campus or going out for pizza tonight? Tell PlatePlan and it reworks the rest of your day to keep you on track.</p></div>
-      <div class="step"><b>Snap a photo, get the stats</b><p>Take a picture of your plate and see its calories, protein, carbs, and fat. At Usdan and Sherman, it matches what you see to the real menu for exact numbers.</p></div>
+      <div class="step reveal"><b>Your diet, your rules</b><p>Vegetarian, vegan, kosher, halal, gluten-free, allergies, foods you hate. Your plan never includes something you won't eat.</p></div>
+      <div class="step reveal"><b>Ate somewhere else? Just say so.</b><p>Grabbed a bagel off campus or going out for pizza tonight? Tell PlatePlan and it reworks the rest of your day to keep you on track.</p></div>
+      <div class="step reveal"><b>Snap a photo, get the stats</b><p>Take a picture of your plate and see its calories, protein, carbs, and fat. At Usdan and Sherman, it matches what you see to the real menu for exact numbers.</p></div>
     </div>
     <div class="chat" aria-label="Example conversation">
       <div class="bubble me">I'm getting a bagel with cream cheese from Dunkin' for breakfast. Update my plan.</div>
+      <div class="typing" aria-hidden="true"><span></span><span></span><span></span></div>
       <div class="bubble bot">Got it, that's about 450 calories and 12g protein. To still hit 150g protein today, swap your lunch to the Chicken Tinga bowl at Usdan (59g protein) and add Greek yogurt at dinner.</div>
       <small>Example of how it will work</small>
     </div>
   </section>
 
   <section>
-    <h2>How it works</h2>
+    <h2 class="reveal">How it works</h2>
     <div class="steps">
-      <div class="step"><span class="num">1</span><b>Set your goal</b><p>Bulk, cut, maintain, or eat healthier. Add allergies or a diet like vegetarian or kosher.</p></div>
-      <div class="step"><span class="num">2</span><b>We read today's menu</b><p>Every dish at Usdan and Sherman, with its calories, protein, carbs, and fat.</p></div>
-      <div class="step"><span class="num">3</span><b>Get your plan</b><p>Exactly what to grab at each meal, and how much, to hit your numbers.</p></div>
+      <div class="step reveal"><span class="num">1</span><b>Set your goal</b><p>Bulk, cut, maintain, or eat healthier. Add allergies or a diet like vegetarian or kosher.</p></div>
+      <div class="step reveal"><span class="num">2</span><b>We read today's menu</b><p>Every dish at Usdan and Sherman, with its calories, protein, carbs, and fat.</p></div>
+      <div class="step reveal"><span class="num">3</span><b>Get your plan</b><p>Exactly what to grab at each meal, and how much, to hit your numbers.</p></div>
     </div>
   </section>
 
   <section id="join">
-    <h2>Be first when it launches</h2>
-    <div class="signup">
+    <h2 class="reveal">Be first when it launches</h2>
+    <div class="signup reveal">
       <iframe data-tally-src="https://tally.so/embed/jeMdX1?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1" loading="lazy" width="100%" height="600" frameborder="0" marginheight="0" marginwidth="0" title="PlatePlan waitlist"></iframe>
       <p class="note">Form not loading? <a href="https://tally.so/r/jeMdX1">Open it here</a>.</p>
     </div>
@@ -107,6 +144,53 @@
 
   <footer>PlatePlan is an independent student project and is not affiliated with Brandeis University or its dining provider. Nutrition numbers come from the dining hall's published menus and are estimates.</footer>
 </div>
+<script>
+{
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const header = document.querySelector("header");
+  addEventListener("scroll", () => header.classList.toggle("scrolled", scrollY > 10), { passive: true });
+
+  // Count numbers up from zero
+  const countUp = el => {
+    const end = +el.dataset.count, unit = el.dataset.unit, start = performance.now(), dur = 1200;
+    if (calm) return;
+    const tick = now => {
+      const p = Math.min((now - start) / dur, 1), eased = 1 - (1 - p) ** 3;
+      el.textContent = Math.round(end * eased) + unit;
+      if (p < 1) requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  };
+
+  // Chat demo: user message, typing dots, then the reply
+  const playChat = chat => {
+    const [me, bot] = chat.querySelectorAll(".bubble"), dots = chat.querySelector(".typing");
+    if (calm) { me.classList.add("in"); bot.classList.add("in"); return; }
+    me.classList.add("in");
+    setTimeout(() => { dots.style.display = "flex"; }, 700);
+    setTimeout(() => { dots.style.display = "none"; bot.classList.add("in"); }, 2200);
+  };
+
+  // Reveal things as they scroll into view, staggering siblings
+  const seen = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (!e.isIntersecting) return;
+      const el = e.target;
+      seen.unobserve(el);
+      if (el.classList.contains("chat")) return playChat(el);
+      const group = [...el.parentElement.children].filter(c => c.classList.contains("reveal"));
+      el.style.transitionDelay = (calm ? 0 : group.indexOf(el) * 0.12) + "s";
+      el.classList.add("in");
+      if (el.classList.contains("plan")) {
+        el.querySelectorAll("[data-count]").forEach(countUp);
+        const bar = el.querySelector(".bar i");
+        setTimeout(() => { bar.style.width = bar.dataset.width; }, 500);
+      }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll(".reveal, .chat").forEach(el => seen.observe(el));
+}
+</script>
 <script async src="https://tally.so/widgets/embed.js" onload="Tally.loadEmbeds()"></script>
 </body>
 </html>
