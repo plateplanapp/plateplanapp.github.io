@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PlatePlan: your Brandeis dining hall meal plan</title>
+<meta name="color-scheme" content="light">
+<meta name="description" content="Tell us your goal. Every day we turn the Usdan and Sherman menus into a plan that hits it.">
+<style>
+  :root { --ink:#1b2a22; --muted:#5d6b63; --bg:#f7f5ef; --card:#fff; --accent:#2f7d4f; --accent-soft:#e4f1e8; --line:#e6e2d8; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  .wrap { max-width:960px; margin:0 auto; padding:0 20px; }
+  header { padding:20px 0; font-weight:700; font-size:20px; }
+  header span { color:var(--accent); }
+  .hero { display:grid; gap:40px; grid-template-columns:1.1fr 1fr; align-items:center; padding:32px 0 56px; }
+  h1 { font-size:44px; line-height:1.1; margin:0 0 16px; letter-spacing:-0.02em; }
+  .lede { font-size:19px; color:var(--muted); margin:0 0 28px; }
+  .cta { display:inline-block; background:var(--accent); color:#fff; text-decoration:none; padding:14px 22px; border-radius:10px; font-weight:600; }
+  .note { font-size:14px; color:var(--muted); margin-top:12px; }
+  .plan { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px; box-shadow:0 8px 30px rgba(0,0,0,.05); }
+  .plan-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  .tag { background:var(--accent-soft); color:var(--accent); font-size:13px; font-weight:600; padding:4px 10px; border-radius:999px; }
+  .plan h3 { margin:0; font-size:17px; }
+  .plan .where { color:var(--muted); font-size:14px; margin-bottom:14px; }
+  .item { display:flex; justify-content:space-between; padding:9px 0; border-top:1px solid var(--line); font-size:15px; }
+  .item small { color:var(--muted); }
+  .totals { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin-top:14px; text-align:center; }
+  .totals div { background:var(--bg); border-radius:10px; padding:10px 4px; }
+  .totals b { display:block; font-size:18px; }
+  .totals span { font-size:12px; color:var(--muted); }
+  section { padding:48px 0; border-top:1px solid var(--line); }
+  h2 { font-size:28px; margin:0 0 24px; letter-spacing:-0.01em; }
+  .steps { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; }
+  .step { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; }
+  .step b { display:block; font-size:17px; margin-bottom:6px; }
+  .step p { margin:0; color:var(--muted); font-size:15px; }
+  .num { color:var(--accent); font-weight:700; font-size:14px; }
+  .signup { background:var(--card); border:1px solid var(--line); border-radius:16px; padding:28px; max-width:560px; }
+  /* TODO: replace this placeholder with the Tally form embed */
+  .tally-placeholder { border:2px dashed var(--line); border-radius:12px; padding:28px; text-align:center; color:var(--muted); }
+  .chat { margin-top:24px; max-width:560px; display:flex; flex-direction:column; gap:10px; }
+  .bubble { padding:12px 16px; border-radius:16px; font-size:15px; max-width:85%; }
+  .bubble.me { align-self:flex-end; background:var(--accent); color:#fff; border-bottom-right-radius:4px; }
+  .bubble.bot { align-self:flex-start; background:var(--card); border:1px solid var(--line); border-bottom-left-radius:4px; }
+  .chat small { color:var(--muted); font-size:13px; }
+  footer { padding:32px 0 48px; font-size:13px; color:var(--muted); border-top:1px solid var(--line); }
+  @media (max-width:760px) { .hero, .steps { grid-template-columns:1fr; } h1 { font-size:34px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>Plate<span>Plan</span></header>
+
+  <div class="hero">
+    <div>
+      <h1>Your dining hall, planned around your goals.</h1>
+      <p class="lede">Bulking, cutting, or just trying to eat better? Every day, PlatePlan turns the Usdan and Sherman menus into a meal plan that hits your calories and protein. No more guessing at the salad bar.</p>
+      <a class="cta" href="#join">Join the Brandeis waitlist</a>
+      <p class="note">Free for early signups. Launching spring semester.</p>
+    </div>
+
+    <div class="plan" aria-label="Sample plan">
+      <div class="plan-top"><h3>Sample lunch</h3><span class="tag">Goal: build muscle</span></div>
+      <div class="where">Usdan Kitchen, built from a real menu (Thu, Dec 10)</div>
+      <div class="item"><span>Chicken Tinga</span><small>1 cup</small></div>
+      <div class="item"><span>Refried Beans</span><small>½ cup</small></div>
+      <div class="item"><span>Farro</span><small>½ cup</small></div>
+      <div class="totals">
+        <div><b>680</b><span>calories</span></div>
+        <div><b>59g</b><span>protein</span></div>
+        <div><b>54g</b><span>carbs</span></div>
+        <div><b>23g</b><span>fat</span></div>
+      </div>
+    </div>
+  </div>
+
+  <section>
+    <h2>Built around how you actually eat</h2>
+    <div class="steps">
+      <div class="step"><b>Your diet, your rules</b><p>Vegetarian, vegan, kosher, halal, gluten-free, allergies, foods you hate. Your plan never includes something you won't eat.</p></div>
+      <div class="step"><b>Ate somewhere else? Just say so.</b><p>Grabbed a bagel off campus or going out for pizza tonight? Tell PlatePlan and it reworks the rest of your day to keep you on track.</p></div>
+      <div class="step"><b>Snap a photo, get the stats</b><p>Take a picture of your plate and see its calories, protein, carbs, and fat. At Usdan and Sherman, it matches what you see to the real menu for exact numbers.</p></div>
+    </div>
+    <div class="chat" aria-label="Example conversation">
+      <div class="bubble me">I'm getting a bagel with cream cheese from Dunkin' for breakfast. Update my plan.</div>
+      <div class="bubble bot">Got it, that's about 450 calories and 12g protein. To still hit 150g protein today, swap your lunch to the Chicken Tinga bowl at Usdan (59g protein) and add Greek yogurt at dinner.</div>
+      <small>Example of how it will work</small>
+    </div>
+  </section>
+
+  <section>
+    <h2>How it works</h2>
+    <div class="steps">
+      <div class="step"><span class="num">1</span><b>Set your goal</b><p>Bulk, cut, maintain, or eat healthier. Add allergies or a diet like vegetarian or kosher.</p></div>
+      <div class="step"><span class="num">2</span><b>We read today's menu</b><p>Every dish at Usdan and Sherman, with its calories, protein, carbs, and fat.</p></div>
+      <div class="step"><span class="num">3</span><b>Get your plan</b><p>Exactly what to grab at each meal, and how much, to hit your numbers.</p></div>
+    </div>
+  </section>
+
+  <section id="join">
+    <h2>Be first when it launches</h2>
+    <div class="signup">
+      <div class="tally-placeholder">Waitlist form goes here (email, goal, class year, diet, and "which feature would you use most?")</div>
+    </div>
+  </section>
+
+  <footer>PlatePlan is an independent student project and is not affiliated with Brandeis University or its dining provider. Nutrition numbers come from the dining hall's published menus and are estimates.</footer>
+</div>
+</body>
+</html>
