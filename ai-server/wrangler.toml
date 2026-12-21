@@ -1,0 +1,8 @@
+name = "plateplan-ai"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat"]
+
+[vars]
+# Sites allowed to call this server (comma separated)
+ALLOWED_ORIGINS = "https://plateplanapp.github.io,http://localhost:8765"

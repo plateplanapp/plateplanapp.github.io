@@ -308,6 +308,7 @@
       if (e.target.closest("[data-close]")) return closeSheet();
       onClick && onClick(e);
     };
+    const ph = $("#ai-photo"); if (ph) ph.onchange = () => ph.files[0] && aiPhoto(ph.files[0]);
     const f = $("#sheet input, #sheet textarea, #sheet button"); if (f) setTimeout(() => f.focus({ preventScroll: true }), 50);
   }
   function closeSheet() { $("#sheet-wrap").hidden = true; $("#sheet").innerHTML = ""; }
@@ -341,7 +342,9 @@
     const slotOpts = [`<option value="">A snack (extra)</option>`].concat(plan.meals.map((m) => `<option value="${m.name}" ${m.name === mealName ? "selected" : ""}>Instead of ${m.name.toLowerCase()}</option>`)).join("");
     openSheet(`<h2>What did you eat?</h2><p class="hint">We'll subtract it and rebalance the rest of your day.</p>
       ${AI_URL ? `<div class="form"><label>Describe it in plain words<textarea id="ai-text" placeholder="a chicken shawarma wrap and a coke from the food truck"></textarea></label>
-        <button class="btn dark" data-ai="1">✨ Figure out the nutrition</button></div><p class="or">or enter it yourself</p>` :
+        <button class="btn dark" data-ai="1">✨ Figure out the nutrition</button>
+        <label class="btn pop photo-btn">📸 Snap my dining hall plate<input type="file" accept="image/*" capture="environment" id="ai-photo" hidden></label>
+        <div id="photo-out"></div></div><p class="or">or enter it yourself</p>` :
         `<div class="ai-box"><b>Coming soon:</b> just type "I had a Chipotle bowl" or snap a photo of your plate, and PlatePlan works out the nutrition.</div>`}
       <div class="quick">${QUICK.map((q, i) => `<button data-q="${i}">${esc(q[0])}</button>`).join("")}</div>
       <div class="form">
@@ -364,6 +367,58 @@
           saveDay(); closeSheet(); renderToday(false); toast("Logged. Your other meals just adjusted.");
         }
       });
+  }
+
+  function shrink(file) {
+    return new Promise((res, rej) => {
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const k = Math.min(1, 1024 / Math.max(img.width, img.height));
+        const c = document.createElement("canvas"); c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+        c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        res(c.toDataURL("image/jpeg", 0.8));
+      };
+      img.onerror = rej; img.src = url;
+    });
+  }
+
+  function menuFor(mealName) {
+    const seen = new Set(), out = [];
+    const names = mealName ? [mealName] : Planner.mealNames(day);
+    for (const loc of day.locations) for (const m of loc.meals) {
+      if (!names.includes(m.name)) continue;
+      for (const st of m.stations) for (const it of st.items) {
+        if (seen.has(it.name) || !it.cal) continue; seen.add(it.name);
+        out.push({ id: it.id, name: it.name, serving: it.serving, cal: it.cal, protein: it.protein || 0 });
+      }
+    }
+    return out;
+  }
+
+  async function aiPhoto(file) {
+    const box = $("#photo-out"), slot = $("#lg-slot").value || currentMeal();
+    box.innerHTML = `<div class="ai-box"><b>Looking at your plate…</b><p>Matching it to today's ${slot ? slot.toLowerCase() + " " : ""}menu.</p></div>`;
+    try {
+      const image = await shrink(file);
+      const r = await fetch(AI_URL + "/photo", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ image, menu: menuFor(slot) }) });
+      const j = await r.json(); if (!r.ok) throw new Error(j.error || "failed");
+      const rows = j.matches.map((m) => ({ name: m.name, cal: m.cal * m.servings, protein: (m.protein || 0) * m.servings, qty: m.servings }))
+        .concat((j.other || []).map((o) => ({ name: o.name, cal: o.cal, protein: o.protein, qty: 1 })));
+      if (!rows.length) throw new Error("I couldn't match anything on that plate");
+      const cal = rows.reduce((a, x) => a + x.cal, 0), pro = rows.reduce((a, x) => a + x.protein, 0);
+      box.innerHTML = `<div class="ai-box"><b>${esc(j.note || "Here's your plate")}</b>${rows.map((x) => `<p>${x.qty !== 1 ? x.qty + "× " : ""}${esc(x.name)}: ${r0(x.cal)} cal, ${r0(x.protein)}g protein</p>`).join("")}</div>`;
+      $("#lg-name").value = "Plate: " + rows.map((x) => x.name).join(", ");
+      $("#lg-cal").value = r0(cal); $("#lg-pro").value = r0(pro);
+      if (slot) $("#lg-slot").value = slot;
+      toast("Check the numbers, then log it");
+    } catch (err) { box.innerHTML = `<div class="ai-box"><b>Couldn't read that photo.</b><p>${esc(err.message)}. Try again or enter it yourself.</p></div>`; }
+  }
+
+  function currentMeal() {
+    const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: false }).format(new Date()));
+    const names = Planner.mealNames(day);
+    const guess = h < 11 ? "Breakfast" : h < 16 ? "Lunch" : "Dinner";
+    return names.includes(guess) ? guess : "";
   }
 
   async function aiFill(btn) {

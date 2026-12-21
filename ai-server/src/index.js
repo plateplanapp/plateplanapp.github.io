@@ -1,0 +1,122 @@
+// PlatePlan AI server (Cloudflare Worker).
+// Keeps the Anthropic API key secret and does two jobs for the app:
+//   POST /estimate  { text }                 -> nutrition for food described in plain words
+//   POST /photo     { image, menu: [...] }   -> which of today's menu dishes are on the plate
+import Anthropic from "@anthropic-ai/sdk";
+import { z } from "zod";
+import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+
+const MODEL = "claude-haiku-5-5";
+const MAX_IMAGE_BYTES = 3_500_000; // the app shrinks photos to ~200 KB, this is a safety cap
+
+const Food = z.object({
+  name: z.string().describe("Short name of the food, as a student would say it"),
+  cal: z.number().describe("Calories for the amount eaten"),
+  protein: z.number().describe("Grams of protein"),
+  carbs: z.number().describe("Grams of carbohydrate"),
+  fat: z.number().describe("Grams of fat"),
+});
+
+const EstimateResult = z.object({
+  understood: z.boolean().describe("false if the text does not describe food or drink"),
+  items: z.array(Food),
+});
+
+const PhotoResult = z.object({
+  is_food: z.boolean().describe("false if the photo does not show food"),
+  matches: z.array(z.object({
+    id: z.string().describe("id of the menu dish that is on the plate"),
+    servings: z.number().describe("How many listed servings are on the plate, e.g. 0.5, 1, 1.5, 2"),
+  })),
+  other_items: z.array(Food).describe("Food on the plate that is not on the menu list"),
+  note: z.string().describe("One short friendly sentence about the plate"),
+});
+
+const ESTIMATE_SYSTEM = `You estimate nutrition for college students logging food in plain words.
+Split the message into separate foods and drinks. Use typical US portion sizes and chain-restaurant
+nutrition facts when a brand is named (Chipotle, Starbucks, Dunkin', Sweetgreen and so on).
+If the amount is unclear, assume one regular serving. Round calories to the nearest 10 and grams to whole numbers.`;
+
+const PHOTO_SYSTEM = `You look at a photo of a plate from a college dining hall and match what you see to
+that day's menu. Only use dish ids from the menu list. Estimate servings by comparing the portion in the
+photo with the listed serving size. Put food that is clearly not on the list in other_items with your own
+estimate. If unsure between similar dishes, choose the closest one rather than listing both.`;
+
+function cors(req, env) {
+  const origin = req.headers.get("origin") || "";
+  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim());
+  return {
+    "access-control-allow-origin": allowed.includes(origin) ? origin : allowed[0] || "*",
+    "access-control-allow-methods": "POST, OPTIONS",
+    "access-control-allow-headers": "content-type",
+    vary: "origin",
+  };
+}
+
+function json(body, status, headers) {
+  return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json", ...headers } });
+}
+
+async function ask(client, system, content, schema) {
+  const res = await client.messages.parse({
+    model: MODEL,
+    max_tokens: 4000,
+    output_config: { effort: "low", format: zodOutputFormat(schema) },
+    system,
+    messages: [{ role: "user", content }],
+  });
+  if (res.stop_reason === "refusal") throw new Error("refused");
+  if (!res.parsed_output) throw new Error("no answer");
+  return res.parsed_output;
+}
+
+async function estimate(client, body) {
+  const text = String(body.text || "").trim().slice(0, 400);
+  if (!text) return [{ error: "Tell me what you ate" }, 400];
+  const out = await ask(client, ESTIMATE_SYSTEM, text, EstimateResult);
+  if (!out.understood || !out.items.length) return [{ error: "That doesn't sound like food" }, 422];
+  const sum = (k) => out.items.reduce((a, i) => a + (i[k] || 0), 0);
+  return [{
+    name: out.items.map((i) => i.name).join(" + "),
+    cal: Math.round(sum("cal")), protein: Math.round(sum("protein")),
+    carbs: Math.round(sum("carbs")), fat: Math.round(sum("fat")),
+    items: out.items,
+  }, 200];
+}
+
+async function photo(client, body) {
+  const m = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(String(body.image || ""));
+  if (!m) return [{ error: "Send a JPEG or PNG photo" }, 400];
+  if (m[2].length * 0.75 > MAX_IMAGE_BYTES) return [{ error: "Photo is too large" }, 413];
+  const menu = Array.isArray(body.menu) ? body.menu.slice(0, 400) : [];
+  const byId = new Map(menu.map((d) => [String(d.id), d]));
+  const list = menu.map((d) => `${d.id} | ${d.name} | ${d.serving || "1 serving"} | ${d.cal} cal`).join("\n");
+  const out = await ask(client, PHOTO_SYSTEM, [
+    { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } },
+    { type: "text", text: `Today's menu (id | dish | serving size | calories):\n${list || "(no menu today)"}` },
+  ], PhotoResult);
+  if (!out.is_food) return [{ error: "I couldn't see any food in that photo" }, 422];
+  const matches = out.matches.filter((x) => byId.has(x.id) && x.servings > 0)
+    .map((x) => ({ ...byId.get(x.id), servings: Math.round(x.servings * 2) / 2 || 0.5 }));
+  return [{ matches, other: out.other_items, note: out.note }, 200];
+}
+
+export default {
+  async fetch(req, env) {
+    const h = cors(req, env);
+    if (req.method === "OPTIONS") return new Response(null, { headers: h });
+    const path = new URL(req.url).pathname;
+    if (req.method !== "POST" || !["/estimate", "/photo"].includes(path)) return json({ ok: true, service: "plateplan-ai" }, 200, h);
+    let body;
+    try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400, h); }
+    const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });
+    try {
+      const [out, status] = path === "/estimate" ? await estimate(client, body) : await photo(client, body);
+      return json(out, status, h);
+    } catch (err) {
+      if (err instanceof Anthropic.RateLimitError) return json({ error: "Busy, try again in a minute" }, 429, h);
+      if (err instanceof Anthropic.APIError) return json({ error: "AI service error" }, 502, h);
+      return json({ error: err.message === "refused" ? "Couldn't read that one" : "Something went wrong" }, 500, h);
+    }
+  },
+};
