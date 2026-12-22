@@ -23,6 +23,9 @@
     learn.scores[k] = Math.max(-5, Math.min(5, (learn.scores[k] || 0) + delta));
     let hid = null;
     if (learn.scores[k] <= -2 && !learn.hidden.includes(k)) { learn.hidden.push(k); hid = name; }
+    // also learn the kind of food (chicken, Italian, spicy...) so similar dishes move up or down
+    learn.cats = learn.cats || {};
+    for (const c of Planner.likeKeys(name)) learn.cats[c] = Math.max(-3, Math.min(3, (learn.cats[c] || 0) + delta * 0.3));
     saveLearn(); return hid;
   }
   function hide(name) { const k = Planner.norm(name); if (!learn.hidden.includes(k)) learn.hidden.push(k); learn.scores[k] = Math.min(learn.scores[k] || 0, -2); saveLearn(); }
@@ -80,11 +83,14 @@
   }
 
   let draft = null, stepIx = 0;
-  const STEPS = ["school", "goal", "body", "diet", "halls"];
+  const STEPS = ["school", "goal", "body", "diet", "tastes", "halls"];
+  const CUISINES = [["american", "🍔 American"], ["italian", "🍝 Italian"], ["mexican", "🌮 Mexican"], ["asian", "🥡 Asian"], ["indian", "🍛 Indian"], ["mediterranean", "🥙 Mediterranean"]];
+  const FOODS = [["chicken", "🍗 Chicken"], ["beef", "🥩 Beef"], ["pork", "🥓 Pork"], ["seafood", "🍤 Seafood"], ["eggs", "🍳 Eggs"], ["plant", "🌱 Tofu and plant-based"],
+    ["pizza", "🍕 Pizza"], ["pasta", "🍝 Pasta"], ["burgers", "🥪 Burgers and sandwiches"], ["bowls", "🍜 Rice bowls and noodles"], ["salads", "🥗 Salads"], ["soups", "🍲 Soups"], ["spicy", "🌶️ Spicy food"]];
   const kick = () => `${stepIx + 1} OF ${STEPS.length}`;
 
   function startOnboarding(edit) {
-    draft = Object.assign({ school: null, goal: null, diet: [], styles: [], allergies: [], dislikes: [], halls: [], sex: "m", activity: "mid", treats: true }, edit ? profile : {});
+    draft = Object.assign({ school: null, goal: null, diet: [], styles: [], allergies: [], dislikes: [], likes: [], halls: [], sex: "m", activity: "mid", treats: true }, edit ? profile : {});
     if (edit && !draft.school) draft.school = "brandeis";
     stepIx = edit ? 0 : -1;
     renderOb();
@@ -140,6 +146,13 @@
         <div class="label">Eating style</div><div class="chips">${STYLES.map(([k, t]) => `<button class="chip ${(draft.styles || []).includes(k) ? "on" : ""}" data-style="${k}">${t}</button>`).join("")}</div>
         <div class="fields"><label class="field full">Foods you just don't like (comma separated)<input data-f="dislikes" value="${esc((draft.dislikes || []).join(", "))}" placeholder="mushrooms, olives, tofu"></label></div>
         ${learn.hidden.length ? `<div class="label">Dishes PlatePlan learned you skip (tap to bring back)</div><div class="chips">${learn.hidden.map((h, i) => `<button class="chip on hid" data-unhide="${i}">${esc(h)} ✕</button>`).join("")}</div>` : ""}</div>`;
+    } else if (s === "tastes") {
+      const L = draft.likes || [];
+      const chip = ([k, t]) => `<button class="chip ${L.includes(k) ? "on" : ""}" data-like="${k}">${t}</button>`;
+      body = `<div class="step"><div class="kicker">${kick()}</div><h1>What do you <em>love to eat?</em></h1>
+        <p class="sub">Pick everything that sounds good. Your plans lean toward these, and PlatePlan keeps learning from what you eat and swap.</p>
+        <div class="label">Cuisines</div><div class="chips">${CUISINES.map(chip).join("")}</div>
+        <div class="label">Foods</div><div class="chips">${FOODS.map(chip).join("")}</div></div>`;
     } else if (s === "halls") {
       const sc = schoolOf(draft.school), kh = sc.halls.find((h) => h.kosher), open = sc.halls.filter((h) => !h.kosher || !kh);
       const kosherOnly = draft.diet.includes("kosher") && kh;
@@ -189,6 +202,7 @@
     }
     if (d.style) { readBodyFields(); draft.styles = draft.styles || []; toggle(draft.styles, d.style); renderOb(); return; }
     if (d.unhide != null) { readBodyFields(); const k = learn.hidden.splice(+d.unhide, 1)[0]; learn.scores[k] = 0; saveLearn(); renderOb(); return; }
+    if (d.like) { draft.likes = draft.likes || []; toggle(draft.likes, d.like); renderOb(); return; }
     if (d.allergy) { readBodyFields(); toggle(draft.allergies, d.allergy); renderOb(); return; }
     if (d.hall) { toggle(draft.halls, d.hall); renderOb(); return; }
     if (d.school) { if (draft.school !== d.school) { draft.school = d.school; draft.halls = defaultHalls(schoolOf(d.school)); } renderOb(); return; }
@@ -684,7 +698,7 @@
     return `<button class="icon-btn acct-pic" data-act="account" aria-label="My account">${pic}</button>`;
   }
   // Everyone signs in first. Google sign-in also creates the account for new people.
-  const needsSignIn = () => Acct.enabled() && !Acct.user();
+  const needsSignIn = () => Acct.enabled() && !Acct.user() && !store.get("guest", false);
   function renderGate() {
     closeSheet();
     app.innerHTML = `<section class="ob gate">${floatWords()}
@@ -693,13 +707,21 @@
         <h1>Today's menu,<br><em>planned for you.</em></h1>
         <p class="sub">Sign in or create your free account to get started. Your goals, tastes and plans stay saved on every device.</p>
         <div id="gate-btn" class="gbtn gate-btn"></div>
-        <p class="gate-note">New here? Continuing with Google creates your account. We only see your name and email. <a href="../privacy.html" target="_blank">Privacy</a></p></div></div></section>`;
+        <button class="link-btn guest-btn" data-act="guest">Continue as a guest</button>
+        <p class="gate-note">Guests keep everything on this device only. New here? Continuing with Google creates your account. We only see your name and email. <a href="../privacy.html" target="_blank">Privacy</a></p></div></div></section>`;
     Acct.button($("#gate-btn"), (fresh) => {
       reloadFromStorage();
       selected = null; startApp();
       toast(!profile ? "You're in! Let's set up your plan." : fresh ? "Welcome back! Your plan is loaded." : "Signed in. Your plan is saved.");
     });
   }
+  // Guest mode: skip sign-in, everything stays on this device.
+  app.addEventListener("click", (e) => {
+    if (!e.target.closest("[data-act=guest]")) return;
+    e.stopImmediatePropagation();
+    try { localStorage.setItem("pp:guest", "true"); } catch (err) {}
+    selected = null; startApp(); toast("You're in as a guest. Sign in anytime from Settings to save your plan.");
+  }, true);
   async function startApp() {
     if (needsSignIn()) return renderGate();
     await loadSchools();
@@ -735,7 +757,7 @@
       <div class="acct-actions"><button class="btn ghost" data-a="out">Sign out</button>
       <button class="link-btn danger" data-a="del">Delete my saved data</button></div>`, async (e) => {
       const b = e.target.closest("[data-a]"); if (!b) return;
-      if (b.dataset.a === "out") { await Acct.signOut(); closeSheet(); toast("Signed out."); startApp(); }
+      if (b.dataset.a === "out") { await Acct.signOut(); try { localStorage.removeItem("pp:guest"); } catch (err) {} closeSheet(); toast("Signed out."); startApp(); }
       if (b.dataset.a === "del") {
         if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete for good"; return; }
         try { await Acct.deleteAccount(); closeSheet(); toast("Your saved data is deleted."); startApp(); }
@@ -766,6 +788,7 @@
       <div class="set-sec">Your plan</div>
       <div class="set-list">
         ${row("targets", "🎯", "Calorie and protein goals", `${plan.targets.cal} cal · ${plan.targets.protein}g protein`)}
+        ${row("tastes", "😋", "Foods you love", (profile.likes || []).length ? `${profile.likes.length} picked` : "Pick cuisines and foods you like")}
         ${row("prefs", "✏️", "Goal, diet and dining halls", "Change your answers from setup")}
         ${row("school", "🏫", "School", esc(sc.name))}
         ${row("learned", "🧠", "Reset what PlatePlan learned", learn.hidden.length ? `${learn.hidden.length} hidden dish${learn.hidden.length === 1 ? "" : "es"}, plus your likes` : "Your likes and skips so far", "danger")}
@@ -781,6 +804,7 @@
       const b = e.target.closest("[data-s]"); if (!b) return;
       const a = b.dataset.s;
       if (a === "targets") { openTargets(); return; }
+      if (a === "tastes") { closeSheet(); startOnboarding(true); stepIx = STEPS.indexOf("tastes"); renderOb(); return; }
       if (a === "prefs") { closeSheet(); startOnboarding(true); stepIx = 1; renderOb(); return; }
       if (a === "school") { closeSheet(); startOnboarding(true); return; }
       if (a === "account") { openAccount(); return; }

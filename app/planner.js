@@ -8,7 +8,7 @@
 
   // Words that mark an item as a topping or sauce, not something to plan a meal around.
   const CONDIMENT = /\b(sauce|dressing|gravy|syrup|vinaigrette|ketchup|mustard|mayo|mayonnaise|pesto|aioli|salsa|pico de gallo|guacamole|hummus|tzatziki|relish|pickle|pickles|croutons|seasoning|cinnamon|sugar|butter|cream cheese|jam|jelly|spread|oil|vinegar|lettuce|romaine|greens|arugula|onions?|cheese crumbles|shredded .*cheese|parmesan|sliced .*cheese|american cheese|olives|crackers|chef's special|water|lemon|lime|raisins|seeds?|flax|granola|sprinkles|whipped)\b/i;
-  const DESSERT = /\b(cookie|brownie|cake|cupcake|blondie|bar|pie|muffin|donut|doughnut|pudding|ice cream|cobbler|crisp|danish|pastry|scone|churro|croissant|cinnamon roll)s?\b/i;
+  const DESSERT = /\b(turnover|strudel|tart|eclair|cannoli|tiramisu|cheesecake|baklava|cookie|brownie|cake|cupcake|blondie|bar|pie|muffin|donut|doughnut|pudding|ice cream|cobbler|crisp|danish|pastry|scone|churro|croissant|cinnamon roll)s?\b/i;
 
   const HALAL_BAD = /\b(pork|bacon|ham|pepperoni|prosciutto|salami|chorizo|lard|gelatin|wine|beer|rum|bourbon|pancetta|carnitas)\b/i;
   const TURKEY_OK = /\bturkey (bacon|ham|pepperoni|sausage|salami)\b/i;
@@ -98,15 +98,18 @@
     if (!loc) return null;
     const meal = loc.meals.find((m) => m.name === mealName);
     if (!meal) return null;
-    const out = [];
+    const out = [], pool = [];
     for (const st of meal.stations) {
       for (const it of st.items) {
-        if (!it.cal || it.cal < 30 || it.cal > 1200) continue;
-        if (CONDIMENT.test(it.name)) continue;
-        if (!allowed(it, p)) continue;
-        out.push(Object.assign({}, it, { station: st.name, role: role(it) }));
+        if (it.cal == null || it.cal > 1200 || !allowed(it, p)) continue;
+        const x = Object.assign({}, it, { station: st.name, role: role(it), kind: kind(it, st.name, mealName) });
+        pool.push(x);
+        if (it.cal < 30 || x.kind === "skip" || x.kind === "ing") continue;
+        if (CONDIMENT.test(it.name) && x.kind !== "fruit") continue;
+        out.push(x);
       }
     }
+    out.pool = pool; out.mealName = mealName;
     return { loc, meal, items: out };
   }
 
@@ -128,16 +131,128 @@
     return t;
   }
 
+
+
+  // ---------- How real people put a plate together ----------
+  // Stations that hold ingredients for a bar (salad bar, omelet bar, deli bar, toppings...), not finished dishes.
+  const BAR_STATION = /salad|produce|forage|action|omelet|scramble|create|build|byo|topping|condiment|dressing|sauce|chees|deli|mezze|bowl it up|protein|creations|harvest greens|leafy|bread|bagel|tortilla|milk|beverage|coffee|cereal|ice cream|fruit bar|cold bar/i;
+  // Finished dishes that can still sit at a bar station.
+  const DISH = /sandwich|wrap|ciabatta|panini|\bsub\b|hoagie|melt|\bclub\b|\bblt\b|quesadilla|burrito|parfait|pizza|soup|chowder|bisque|\bbowl\b|burger|roll-?up/i;
+  const INGREDIENT = /^(diced|sliced|shredded|chopped|cubed|crumbled|grated|minced|raw|shelled) .*$|^(liquid|plain|steamed|cooked|roasted|grilled|baked|marinated|seasoned) (tofu|chicken|turkey|ham|beef|egg|eggs|shrimp|onions?|peppers?|mushrooms?|spinach|tomato(es)?|cheese|corn|beans?)$|^(egg whites?|whole eggs?|cage free eggs.*|liquid eggs?|shelled eggs?|tofu|chicken breast chunk|hard[- ](boiled|cooked) eggs?|bacon bits|.*\bbun|.*tortillas?|(spinach|wheat|whole wheat|white|flour|tomato|tomato basil|sun-?dried tomato|garden) wraps?|.*bread|rice noodles|lomein noodles|.*pasta|penne.*|rotini.*|spaghetti|tortellini|cheese tortellini|.*pho broth)$/i;
+  const DRINK = /\b(coffee|tea|milk|juice|soda|water|cocoa|lemonade|cider|smoothie|latte|kombucha)\b/i;
+  const FRUIT = /\b(fruit|melon|cantaloupe|honeydew|watermelon|berries|blueberries|strawberries|raspberries|apples?|oranges?|banana|pineapple|grapes|kiwi|mango|peach(es)?|pears?|grapefruit|mandarin|clementine)\b/i;
+  const SOUP = /\b(soup|chowder|bisque|stew|(?<!sweet )chili(?! (sauce|glaze|lime|garlic|oil|crisp|tofu|chicken|beef|shrimp|glazed))|pho|thukpa|ramen|gumbo|broth)\b/i;
+  const MEAT = /\b(chicken|beef|pork|turkey|burger|steak|sausage|bacon|ham|fish|salmon|shrimp|lamb|meatballs?|tuna|cod|tilapia|brisket)\b/i;
+  const STARCH = /\b(rice|pilaf|potato(es)?|fries|tots|tater|hash ?browns?|home fries|mashed|noodles|lo ?mein|couscous|quinoa|farro|barley|orzo|naan|pita|lavash|roll|rolls|garlic knots|garlic bread|biscuits?|cornbread|toast|bagels?|english muffin|yams|polenta|plantains?|mac(aroni)?|latkes?|grits)\b/i;
+  const COMPLETE = /pizza|sandwich|burger|slider|wrap|burrito|bowl|pasta|penne|lasagna|ziti|ravioli|tortellini|mac(aroni)? (and|&|n) cheese|lo ?mein|noodle|fried rice|ciabatta|panini|quesadilla|calzone|\bsub\b|melt|pho|ramen|bake|casserole|pot pie|risotto|paella|biryani|jambalaya|enchilada|tacos?|nachos|shawarma wrap|gyro|stir ?fry|spanakopita/i;
+  const NEEDS_BUN = /\b(burger|patty|hot dog|frank|bratwurst|brat|kielbasa)\b/i;
+  const HAS_BUN = /with bun|on (a )?(bun|roll|brioche)|sandwich|slider|sub\b|bun\b/i;
+  const BUN = /\b(hamburger bun|burger bun|hot ?dog bun|bun|brioche|kaiser|roll)\b/i;
+  const TORTILLA_STATION = /burrito|taco|tortilla/i;
+  const TORTILLA = /tortilla/i;
+  const PASTA_PLAIN = /^(.*\bpasta|penne( rigate)?|rotini|spaghetti|linguine|fettuccine|ziti|rigatoni|farfalle|cheese tortellini|tortellini|.*lentil rotini)$/i;
+  const PASTA_SAUCE = /marinara|pomodoro|alfredo|bolognese|vodka|meat sauce|pesto|arrabbiata|fra diavolo/i;
+  // Breakfast
+  const EGG_DISH = /\b(scrambled|omelet|omelette|frittata|quiche|benedict|fried eggs?|egg (and|&) cheese|eggs?\b.*(sandwich|burrito|muffin|bagel)|breakfast (sandwich|burrito|bowl|wrap)|egg white scramble|veggie scramble|cheese scramble)\b/i;
+  const GRIDDLE = /\b(pancakes?|flapjacks?|waffles?|french toast|crepes?|hotcakes?)\b/i;
+  const HOT_CEREAL = /\b(oatmeal|oats|cream of wheat|porridge|grits)\b/i;
+  const YOGURT = /\b(yogurt|parfait|cottage cheese)\b/i;
+  const BMEAT = /\b(bacon|sausage|ham|links|chorizo|turkey bacon|scrapple|canadian bacon)\b/i;
+  // Dishes most students skip unless it's their thing.
+  const NICHE = /jackfruit|just®|just egg|tempeh|seitan|\btofu\b|plant[- ]based|\bvegan\b|beyond|impossible|just egg|chick'?n|dairy free|meatless|black bean burger|veggie burger|vegetable burger|portobello|\bkale\b|chia|beets?|tofu scramble|liver|tongue|sardine|anchov|gefilte|lima beans|okra|herb stew/i;
+  // Dishes most students are happy to see.
+  const POPULAR = /chicken|burger|pizza|pasta|mac (and|&|n) cheese|tacos?|burrito|quesadilla|steak|beef|salmon|shrimp|wings|teriyaki|general tso|sesame|orange chicken|fried rice|lo ?mein|meatballs?|parm|sandwich|bbq|ribs|curry|tikka|shawarma|gyro|pancakes?|waffles?|french toast|bacon|omelet|scrambled eggs|bagel|fries|carne asada|carnitas|pastor|alfredo|lasagna|grilled cheese|stir ?fry|dumplings?|ramen|pho|nachos|enchiladas?|wrap/i;
+
+  // Food survey: what each pick matches on the menu.
+  const LIKES = {
+    chicken: /chicken|wings|drums|tenders|nuggets/i,
+    beef: /beef|steak|burger|carne asada|meatball|brisket|bolognese|pastrami|roast beef|short rib|kubideh/i,
+    pork: /pork|bacon|ham\b|carnitas|sausage|chorizo|pepperoni|kielbasa|ribs|prosciutto/i,
+    seafood: /fish|salmon|tuna|cod|tilapia|shrimp|crab|lobster|scallop|clam|sushi|uramaki|pollock|mahi/i,
+    eggs: /\beggs?\b|omelet|frittata|quiche|scramble/i,
+    plant: /tofu|tempeh|seitan|plant[- ]based|vegan|beyond|impossible|falafel|chickpea|lentil|black bean burger|jackfruit|veggie burger|just egg/i,
+    pasta: /pasta|penne|ziti|lasagna|ravioli|tortellini|spaghetti|mac (and|&|n) cheese|alfredo|rotini|linguine|fettuccine/i,
+    pizza: /pizza|calzone|flatbread/i,
+    burgers: /burger|sandwich|sub\b|panini|melt|wrap|hot dog|slider|grilled cheese|ciabatta/i,
+    bowls: /rice bowl|stir ?fry|fried rice|lo ?mein|noodle|teriyaki|bowl/i,
+    salads: /salad/i,
+    soups: /soup|chowder|bisque|stew|chili|pho|ramen/i,
+    spicy: /spicy|buffalo|sriracha|jalape|chipotle|hot\b|vindaloo|fra diavolo|kimchi|szechuan|nashville/i,
+    american: /burger|hot dog|mac (and|&|n) cheese|bbq|wings|fries|meatloaf|pot roast|grilled cheese|mashed|fried chicken|chicken tenders|sloppy|salisbury|pot pie/i,
+    italian: /pasta|pizza|parm|lasagna|marinara|alfredo|risotto|gnocchi|ravioli|tortellini|meatball|italian|pesto|calzone|garlic knots|bruschetta|ziti/i,
+    mexican: /refried|pinto|frijoles|cilantro lime|spanish rice|taco|burrito|quesadilla|enchilada|nacho|fajita|carne asada|carnitas|pastor|tinga|salsa|chorizo|tamale|mexican|latin|elote|chile colorado|ranchero|tortilla/i,
+    asian: /stir ?fry|lo ?mein|fried rice|teriyaki|general tso|orange chicken|sesame|dumpling|potsticker|ramen|pho|sushi|uramaki|bao|korean|bulgogi|kimchi|pad thai|thai|szechuan|kung pao|bibimbap|katsu|asian|soy|ginger|udon|spring roll|egg roll|banh mi|singapore|indo/i,
+    indian: /curry|tikka|masala|tandoori|naan|biryani|dal\b|daal|paneer|samosa|vindaloo|korma|aloo|chana|saag|indian/i,
+    mediterranean: /shawarma|falafel|hummus|gyro|kebab|kabob|pita|tzatziki|greek|mediterranean|za'?atar|tabbouleh|couscous|dolma|lamb|persian|middle eastern|mezze|spanakopita|baba/i,
+  };
+  const DEFAULT_LIKES = [];
+
+  function likeKeys(name) { return Object.keys(LIKES).filter((k) => LIKES[k].test(name)); }
+  const CUISINE_KEYS = ["american", "italian", "mexican", "asian", "indian", "mediterranean"];
+  function cuisineOf(name) { return CUISINE_KEYS.filter((k) => LIKES[k].test(name)); }
+  function concept(station) { return String(station || "").split(" · ")[0].toLowerCase(); }
+
+  // What a dish is for: a main, a side, a breakfast main, a bar ingredient...
+  function kind(it, station, mealName) {
+    const n = it.name, cal = it.cal || 0, pro = it.protein || 0;
+    if (DRINK.test(n) && !/smoothie bowl/i.test(n)) return "skip";
+    if (/\b(dip|spread|dressing|condiment|preserves|jam|jelly|compote|marmalade)\b/i.test(n) || /beverage|drinks?\b/i.test(station || "")) return "skip";
+    const bar = BAR_STATION.test(station || "");
+    if (FRUIT.test(n) && cal <= 220 && !DESSERT.test(n) && !GRIDDLE.test(n) && !HOT_CEREAL.test(n) && !YOGURT.test(n) && !/pie|crisp|cobbler|tart/i.test(n) && !MEAT.test(n) && !COMPLETE.test(n)) return "fruit";
+    if (YOGURT.test(n) && !/dressing|sauce|dip|tzatziki|cucumber/i.test(n)) return mealName === "Breakfast" ? "bmain" : "skip";
+    if (DESSERT.test(n) && !MEAT.test(n) && !/breakfast bar|granola bar|salad bar|pot pie|shepherd/i.test(n)) return "treat";
+    if (INGREDIENT.test(n.trim())) return "ing";
+    if (bar && !DISH.test(n) && !(mealName === "Breakfast" && (HOT_CEREAL.test(n) || /bagel/i.test(n)))) return "ing";
+    if (SOUP.test(n) && !/dumpling|soup dumpling/i.test(n)) return (pro >= 18 && cal >= 300) || (/stew|chili/i.test(n) && MEAT.test(n) && cal >= 150) ? "main" : "soup";
+    if (mealName === "Breakfast") {
+      if (COMPLETE.test(n) && cal >= 200 && !/muffin|bagel|toast/i.test(n)) return "bmain";
+      if (EGG_DISH.test(n) || GRIDDLE.test(n) || HOT_CEREAL.test(n) || /frittata|hash\b.*(egg|sausage)|breakfast (pizza|taco|bowl)/i.test(n)) return "bmain";
+      if (BMEAT.test(n) && cal <= 400) return "bmeat";
+      if (STARCH.test(n) || /muffin|biscuit|croissant/i.test(n)) return "starch";
+      if (/\beggs?\b/i.test(n) && pro >= 5) return "bmain";
+      if (pro >= 12 && cal >= 250) return "bmain";
+      if (VEG.test(n) && cal <= 250) return "veg";
+      return cal >= 200 ? "bmain" : "skip";
+    }
+    if (pro >= 15 || (NEEDS_BUN.test(n) && cal >= 60) || (COMPLETE.test(n) && cal >= 120) || (MEAT.test(n) && cal >= 100)) return "main";
+    if (GRIDDLE.test(n)) return "skip";
+    if (STARCH.test(n) && pro < 15 && !COMPLETE.test(n.replace(/\b(rice|noodles?)\b/i, "")) && !/fried rice|lo ?mein|mac (and|&|n) cheese/i.test(n)) return "starch";
+    if (/salad|slaw/i.test(n) && pro < 15) return "veg";
+    if (VEG.test(n) && cal <= 250 && pro < 12) return "veg";
+    if (pro >= 10 || cal >= 250 || COMPLETE.test(n)) return "main";
+    return "skip";
+  }
+
+  // How much a typical student would want this dish (lower is better).
+  function appeal(it, p) {
+    const n = it.name, d = p.diet || [], plantOk = d.includes("vegan") || d.includes("vegetarian");
+    const likes = p.likes || DEFAULT_LIKES;
+    let s = 0;
+    if (POPULAR.test(n)) s -= 0.35;
+    if (NICHE.test(n) && !plantOk && !likes.includes("plant")) s += 1.1;
+    if (/gluten (free|friendly)|\bgf\b|cauliflower crust|lentil (rotini|pasta)|chickpea pasta/i.test(n) && !d.includes("glutenfree")) s += 0.8;
+    if (/dairy free|lactose free/i.test(n) && !(p.allergies || []).includes("milk")) s += 0.6;
+    if (likes.length) {
+      let hit = 0, miss = 0;
+      for (const [k, re] of Object.entries(LIKES)) if (re.test(n)) { if (likes.includes(k)) hit++; else miss++; }
+      s -= Math.min(hit, 2) * 0.45;
+      if (!hit && miss) s += 0.3;
+    }
+    const L = p.learned || {}, sc = L.scores || {}, cats = L.cats || {};
+    s -= Math.max(-3, Math.min(3, sc[norm(n)] || 0)) * 0.25;
+    // what PlatePlan has learned about the kinds of food you eat or swap away
+    for (const k of likeKeys(n)) s -= Math.max(-3, Math.min(3, cats[k] || 0)) * 0.15;
+    return s;
+  }
+
   function score(items, target, p) {
     p = p || {};
     const t = totals(items), st = p.styles || [], plan = p.planStyle || "balanced";
-    const proW = plan === "protein" ? 5 : 2.5;
+    const proW = plan === "protein" ? 4 : 2;
     const proTarget = plan === "protein" ? target.protein * 1.2 : target.protein;
-    let s = Math.abs(t.cal - target.cal) / target.cal * 3;
+    let s = Math.abs(t.cal - target.cal) / target.cal * 2.5;
     if (t.protein < proTarget) s += (proTarget - t.protein) / Math.max(proTarget, 1) * proW;
-    const stations = new Set(items.map((i) => i.station));
-    s += (items.length - stations.size) * 0.15; // variety across stations
-    if (t.cal) s += Math.max(0, (t.fat * 9) / t.cal - 0.4) * 2; // not too greasy
+    if (t.cal) s += Math.max(0, (t.fat * 9) / t.cal - 0.42) * 2; // not too greasy
     if (plan === "simple") s += Math.max(0, items.length - 2) * 0.35;
     const vegCount = items.filter(isVeg).length;
     if (plan === "veggie" || st.includes("veggies")) s += vegCount ? -Math.min(vegCount, 2) * 0.35 : 0.6;
@@ -147,33 +262,82 @@
       s += Math.max(0, sod / Math.max(t.cal, 1) - 1.2) * 0.6 + Math.max(0, (sat * 9) / Math.max(t.cal, 1) - 0.1) * 3;
       s -= Math.min(vegCount, 2) * 0.12;
     }
-    const sc = (p.learned || {}).scores || {};
-    for (const i of items) s -= Math.max(-3, Math.min(3, sc[norm(i.name)] || 0)) * 0.08;
     return s;
   }
 
-  // Pick 2-4 dishes that land close to the calorie and protein target.
-  function bestCombo(cands, target, rand, allowTreat, p, mainId) {
-    const by = { protein: [], side: [], light: [], treat: [] };
-    for (const c of cands) by[c.role].push(c);
-    const pick = (arr) => arr[Math.floor(rand() * arr.length)];
-    let best = null, bestS = Infinity;
-    for (let n = 0; n < 2500; n++) {
-      const items = [];
-      const used = new Set();
-      const add = (it, qty) => { if (it && !used.has(it.id)) { used.add(it.id); items.push(Object.assign({}, it, { qty })); } };
-      const simple = p && p.planStyle === "simple";
-      const mains = mainId ? by.protein.filter((x) => x.id === mainId) : by.protein;
-      if (mains.length) add(pick(mains), rand() < 0.3 ? 2 : 1);
-      const sides = simple ? (rand() < 0.6 ? 1 : 0) : 1 + Math.floor(rand() * 2);
-      for (let k = 0; k < sides; k++) add(pick(by.side.length && rand() < 0.75 ? by.side : by.protein.concat(by.side)), 1);
-      if (by.light.length && rand() < (p && (p.planStyle === "veggie" || (p.styles || []).includes("veggies")) ? 0.95 : simple ? 0.3 : 0.7)) add(pick(by.light), 1);
-      if (allowTreat && !(p && ((p.styles || []).includes("healthy") || (p.styles || []).includes("lowsugar"))) && by.treat.length && rand() < 0.25) add(pick(by.treat), 1);
-      if (!items.length) continue;
-      const s = score(items, target, p);
-      if (s < bestS) { bestS = s; best = items; }
+  // Things a dish needs to be a real meal: a burger gets a bun, taco meat gets tortillas, plain pasta gets sauce.
+  function partner(main, pool) {
+    const n = main.name;
+    if (NEEDS_BUN.test(n) && !HAS_BUN.test(n)) {
+      const hd = /hot ?dog|frank|brat|kielbasa/i.test(n);
+      const buns = pool.filter((x) => BUN.test(x.name) && !/gluten/i.test(x.name));
+      return buns.find((x) => hd ? /hot ?dog|roll/i.test(x.name) : /burger|hamburger|kaiser|brioche/i.test(x.name))
+        || buns.find((x) => hd ? !/hamburger|burger/i.test(x.name) : !/hot ?dog/i.test(x.name)) || "missing";
     }
-    return best ? { items: best, score: bestS } : null;
+    if (TORTILLA_STATION.test(main.station || "") && !/burrito|taco|bowl|quesadilla|enchilada/i.test(n)) {
+      return pool.find((x) => TORTILLA.test(x.name) && /flour/i.test(x.name)) || pool.find((x) => TORTILLA.test(x.name)) || null;
+    }
+    return null;
+  }
+
+  // Build realistic plates: one main, plus sides that go with it.
+  function bestCombo(cands, target, rand, allowTreat, p, mainId) {
+    p = p || {};
+    const meal = cands.mealName || "Lunch";
+    const pool = cands.pool || cands;
+    const by = { main: [], bmain: [], bmeat: [], starch: [], veg: [], soup: [], fruit: [], treat: [] };
+    for (const c of cands) if (by[c.kind]) by[c.kind].push(c);
+    const jit = new Map();
+    const ap = (it) => { if (!jit.has(it.id)) jit.set(it.id, appeal(it, p) + rand() * 0.7); return jit.get(it.id); };
+    const top = (arr, k) => arr.slice().sort((a, b) => ap(a) - ap(b)).slice(0, k);
+    const simple = p.planStyle === "simple";
+    const sweetOk = allowTreat && !(p.styles || []).includes("healthy") && !(p.styles || []).includes("lowsugar");
+    const breakfast = meal === "Breakfast";
+    let mains = breakfast ? by.bmain : by.main;
+    if (breakfast && !mains.length) mains = by.main;
+    if (mainId) mains = cands.filter((x) => x.id === mainId);
+    mains = mainId ? mains : top(mains, 14);
+    if (!mains.length) return null;
+    const starch = [null].concat(top(by.starch, 5));
+    const veg = [null].concat(top(by.veg, 5));
+    const extra = [null].concat(top(breakfast ? by.bmeat : by.soup, 4), top(by.fruit, 3), breakfast ? top(by.bmain.filter((x) => YOGURT.test(x.name)), 2) : []);
+    const treats = [null].concat(sweetOk ? top(by.treat, 3) : []);
+    let best = null, bestS = Infinity;
+    for (const m of mains) {
+      const pair = breakfast ? null : partner(m, pool);
+      if (pair === "missing") continue;
+      const complete = COMPLETE.test(m.name) || !!pair;
+      const qtys = (m.protein || 0) >= 10 && !DESSERT.test(m.name) ? [1, 2] : [1];
+      for (const q of qtys) for (const a of starch) for (const v of veg) for (const e of extra) for (const t of treats) {
+        const items = [Object.assign({}, m, { qty: q })];
+        if (pair) items.push(Object.assign({}, pair, { qty: q, role: "side" }));
+        let pen = (cands.avoid && cands.avoid.has(norm(m.name)) ? 1.2 : 0) + ap(m) + (q > 1 ? (breakfast && !/egg|bacon|sausage/i.test(m.name) ? 0.9 : 0.3) : 0);
+        if (a) { items.push(Object.assign({}, a, { qty: 1 })); pen += ap(a) * 0.5; if (complete && !/fries|chips|tots|wedges/i.test(a.name)) pen += 0.7;
+          if (/fries|tots|chips|wedges|onion rings/i.test(a.name) && !/burger|sandwich|wings|tenders|fingers|hot dog|fish|wrap|sub\b|melt|slider|chicken patty/i.test(m.name)) pen += 0.6; }
+        if (v) { items.push(Object.assign({}, v, { qty: 1 })); pen += ap(v) * 0.4; }
+        if (e) { if (e.id === m.id) continue; items.push(Object.assign({}, e, { qty: 1 })); pen += ap(e) * 0.4 + 0.05; }
+        if (t) { if (breakfast && !/muffin|scone|croissant|danish|coffee cake|donut|doughnut|pastry|cinnamon roll|bar\b|oats/i.test(t.name)) continue; items.push(Object.assign({}, t, { qty: 1, role: "treat" })); pen += 0.15; }
+        if (breakfast && v && !EGG_DISH.test(m.name)) pen += 0.6;
+        if (breakfast && e && YOGURT.test(e.name) && YOGURT.test(m.name)) continue;
+        if (!breakfast && !complete && !a) pen += 0.45; // a plain protein wants a starch next to it
+        if (!breakfast && !v && !(e && FRUIT.test(e.name))) pen += 0.15;
+        if (breakfast && a && (GRIDDLE.test(m.name) || HOT_CEREAL.test(m.name)) && !/potato|hash|tots|home fries/i.test(a.name)) pen += 0.8;
+        const sides = [a, v, e].filter(Boolean).length;
+        if (complete && sides > 1) pen += 0.3;
+        // sides should match the main's cuisine (no refried beans with pizza)
+        const mc = cuisineOf(m.name);
+        if (mc.length) for (const x of [a, v, e]) { if (!x) continue; const xc = cuisineOf(x.name); if (xc.length && !xc.some((c) => mc.includes(c))) pen += 0.4; }
+        if (sides > 2) pen += 1.0 * (sides - 2);
+        if (simple) pen += Math.max(0, items.length - 2) * 0.35;
+        // sides from the same kitchen station as the main feel like one plate
+        for (const x of items.slice(1)) if (x.station && concept(x.station) === concept(m.station)) pen -= 0.25;
+        const sc = score(items, target, p) + pen;
+        if (sc < bestS) { bestS = sc; best = items; }
+      }
+    }
+    if (!best) return null;
+    best.forEach((x) => { if (!x.role || x.role === "light") x.role = x.kind === "treat" ? "treat" : x === best[0] ? "protein" : "side"; });
+    return { items: best, score: bestS };
   }
 
   // Build-your-own: make one dish from a bar's ingredients (omelet bar, pasta bar, salad bar...).
@@ -235,6 +399,8 @@
     const halls = hallsFor(profile, day);
     const meals = [];
     let treatUsed = false;
+    const eatenToday = new Set();
+    for (const n of names) if (locked[n]) locked[n].items.forEach((i) => eatenToday.add(norm(i.name)));
     for (const n of names) {
       if (locked[n]) {
         const l = locked[n];
@@ -250,10 +416,12 @@
       for (const slug of halls) {
         const c = candidates(day, slug, n, profile);
         if (!c || c.items.length < 2) continue;
+        c.items.avoid = eatenToday; // don't serve the same main twice in one day
         const r = bestCombo(c.items, target, rand, profile.treats !== false && !treatUsed, profile);
         if (r && (!best || r.score < best.score)) best = Object.assign(r, { slug, hall: c.loc.name, hours: c.meal.hours });
       }
       if (best && best.items.some((i) => i.role === "treat")) treatUsed = true;
+      if (best) eatenToday.add(norm(best.items[0].name));
       if (best) meals.push({ name: n, slug: best.slug, hall: best.hall, hours: best.hours, items: best.items, totals: totals(best.items), target: { cal: Math.round(target.cal), protein: Math.round(target.protein) } });
       else meals.push({ name: n, slug: null, hall: "", hours: "", items: [], totals: totals([]), empty: true });
     }
@@ -294,7 +462,7 @@
       .slice(0, 12);
   }
 
-  const api = { buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
+  const api = { likeKeys, kind, buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Planner = api;
 })(this);
