@@ -73,7 +73,7 @@
   let SCHOOLS = [];
   const schoolOf = (id) => SCHOOLS.find((x) => x.id === id) || SCHOOLS[0] || { id: "brandeis", name: "Brandeis University", short: "Brandeis", halls: [] };
   const school = () => schoolOf((profile && profile.school) || "brandeis");
-  const defaultHalls = (sc) => sc.halls.filter((h) => !h.kosher).slice(0, 2).map((h) => h.slug);
+  const defaultHalls = (sc) => sc.halls.filter((h) => !h.kosher).map((h) => h.slug);
   async function loadSchools() {
     if (SCHOOLS.length) return;
     try { SCHOOLS = await (await fetch(DATA + "schools.json", { cache: "no-cache" })).json(); } catch (e) { SCHOOLS = []; }

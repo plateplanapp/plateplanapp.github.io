@@ -1,15 +1,186 @@
 [
-  {"id": "brandeis", "name": "Brandeis University", "short": "Brandeis", "area": "Waltham, MA", "tz": -5, "source": "brandeis",
-   "halls": [
-     {"slug": "lower-usdan", "name": "Usdan"},
-     {"slug": "the-farm-table-at-sherman-2", "name": "Sherman"},
-     {"slug": "the-farm-table-at-sherman", "name": "Kosher Table", "kosher": true}]},
-  {"id": "mit", "name": "MIT", "short": "MIT", "area": "Cambridge, MA", "tz": -5, "source": "bonappetit", "host": "mit.cafebonappetit.com",
-   "halls": [
-     {"slug": "the-howard-dining-hall-at-maseeh", "name": "Maseeh"},
-     {"slug": "baker", "name": "Baker"},
-     {"slug": "mccormick", "name": "McCormick"},
-     {"slug": "new-vassar", "name": "New Vassar"},
-     {"slug": "next", "name": "Next House"},
-     {"slug": "simmons", "name": "Simmons"}]}
+ {
+  "id": "brandeis",
+  "name": "Brandeis University",
+  "short": "Brandeis",
+  "area": "Waltham, MA",
+  "tz": -5,
+  "source": "brandeis",
+  "halls": [
+   {
+    "slug": "lower-usdan",
+    "name": "Usdan"
+   },
+   {
+    "slug": "the-farm-table-at-sherman-2",
+    "name": "Sherman"
+   },
+   {
+    "slug": "the-farm-table-at-sherman",
+    "name": "Kosher Table",
+    "kosher": true
+   }
+  ]
+ },
+ {
+  "id": "mit",
+  "name": "MIT",
+  "short": "MIT",
+  "area": "Cambridge, MA",
+  "tz": -5,
+  "source": "bonappetit",
+  "host": "mit.cafebonappetit.com",
+  "halls": [
+   {
+    "slug": "the-howard-dining-hall-at-maseeh",
+    "name": "Maseeh"
+   },
+   {
+    "slug": "baker",
+    "name": "Baker"
+   },
+   {
+    "slug": "mccormick",
+    "name": "McCormick"
+   },
+   {
+    "slug": "new-vassar",
+    "name": "New Vassar"
+   },
+   {
+    "slug": "next",
+    "name": "Next House"
+   },
+   {
+    "slug": "simmons",
+    "name": "Simmons"
+   }
+  ]
+ },
+ {
+  "id": "tufts",
+  "name": "Tufts University",
+  "short": "Tufts",
+  "area": "Medford, MA",
+  "tz": -5,
+  "source": "nutrislice",
+  "sub": "tufts",
+  "halls": [
+   {
+    "slug": "carmichael-dining-hall",
+    "name": "Carmichael",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "dewick-dining",
+    "name": "Dewick",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "pax-et-lox-glatt-kosher-deli",
+    "name": "Pax et Lox (kosher)",
+    "kosher": true,
+    "menus": {
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   }
+  ]
+ },
+ {
+  "id": "cu-boulder",
+  "name": "University of Colorado Boulder",
+  "short": "CU Boulder",
+  "area": "Boulder, CO",
+  "tz": -7,
+  "source": "nutrislice",
+  "sub": "colorado-diningmenus",
+  "halls": [
+   {
+    "slug": "center-for-community",
+    "name": "C4C",
+    "menus": {
+     "Breakfast": [
+      "c4c-meal-of-the-day|Meal of the Day",
+      "c4c-asia-all-day|Asia",
+      "italian|Italian",
+      "latin|Latin",
+      "persian|Persia",
+      "smokin-grill|Smoke n' Grill",
+      "c4c_wholesome-field|Wholesome Field"
+     ],
+     "Lunch": [
+      "c4c-meal-of-the-day|Meal of the Day",
+      "c4c-asia-all-day|Asia",
+      "italian|Italian",
+      "latin|Latin",
+      "persian|Persia",
+      "smokin-grill|Smoke n' Grill",
+      "c4c_wholesome-field|Wholesome Field"
+     ],
+     "Dinner": [
+      "c4c-meal-of-the-day|Meal of the Day",
+      "c4c-asia-all-day|Asia",
+      "italian|Italian",
+      "latin|Latin",
+      "persian|Persia",
+      "smokin-grill|Smoke n' Grill",
+      "c4c_wholesome-field|Wholesome Field"
+     ]
+    },
+    "allday": true
+   },
+   {
+    "slug": "village-center-dining",
+    "name": "Village Center",
+    "menus": {
+     "Breakfast": [
+      "vc-meal-of-the-day|Meal of the Day",
+      "vc_curryroad|Curry Road",
+      "vc_middleterranean|Middleterranean",
+      "vc_vc-salad-deli-bar|Evergreens",
+      "hearth|Colorado Hearth",
+      "vc_peaks|Peaks",
+      "vc_grange|Grange"
+     ],
+     "Lunch": [
+      "vc-meal-of-the-day|Meal of the Day",
+      "vc_curryroad|Curry Road",
+      "vc_middleterranean|Middleterranean",
+      "vc_vc-salad-deli-bar|Evergreens",
+      "hearth|Colorado Hearth",
+      "vc_peaks|Peaks",
+      "vc_grange|Grange"
+     ],
+     "Dinner": [
+      "vc-meal-of-the-day|Meal of the Day",
+      "vc_curryroad|Curry Road",
+      "vc_middleterranean|Middleterranean",
+      "vc_vc-salad-deli-bar|Evergreens",
+      "hearth|Colorado Hearth",
+      "vc_peaks|Peaks",
+      "vc_grange|Grange"
+     ]
+    },
+    "allday": true
+   },
+   {
+    "slug": "sewall-dining-center",
+    "name": "Sewall",
+    "menus": {
+     "Breakfast": "executive-chefs-place",
+     "Lunch": "sewall-s-lunch",
+     "Dinner": "executive-chefs-placesewall-diningall-day"
+    }
+   }
+  ]
+ }
 ]
