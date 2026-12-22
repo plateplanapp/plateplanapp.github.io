@@ -84,7 +84,8 @@ def main(argv):
         idx = os.path.join(ROOT, s["id"], "index.json")
         days = json.load(open(idx))["dates"] if os.path.exists(idx) else []
         out.append({"id": s["id"], "name": s["name"], "short": s["short"], "area": s.get("area", ""),
-                    "halls": s["halls"], "exchanges": s.get("exchanges", []), "days": len(days)})
+                    "halls": s["halls"], "exchanges": s.get("exchanges", []), "exchangeLabel": s.get("exchangeLabel", "Meal exchange"),
+                    "exchangeHint": s.get("exchangeHint", ""), "days": len(days)})
     with open(os.path.join(ROOT, "schools.json"), "w") as f:
         json.dump(out, f, indent=1)
 
