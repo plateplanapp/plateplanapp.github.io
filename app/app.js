@@ -99,19 +99,26 @@
         <div class="choices">${GOALS.map(([k, e, t, d]) => `<button class="choice ${draft.goal === k ? "on" : ""}" data-goal="${k}"><span class="em">${e}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}</div></div>`;
     } else if (s === "body") {
       const ft = draft.heightIn ? Math.floor(draft.heightIn / 12) : "", inch = draft.heightIn ? draft.heightIn % 12 : "";
-      body = `<div class="step"><div class="kicker">2 OF 4</div><h1>A little <em>about you</em></h1>
-        <p class="sub">This sets your calories and protein. It stays on your phone.</p>
-        <div class="fields">
+      const mode = draft.targetMode || (draft.customCal ? "own" : "auto");
+      body = `<div class="step"><div class="kicker">2 OF 4</div><h1>Your calories <em>&amp; protein</em></h1>
+        <p class="sub">Pick how you want to set your daily targets. You can change this any time.</p>
+        <div class="choices tmode">
+          <button class="choice ${mode === "auto" ? "on" : ""}" data-tmode="auto"><span class="em">🧮</span><span><b>Figure it out for me</b><small>We calculate them from your height, weight, age, sex and activity</small></span></button>
+          <button class="choice ${mode === "own" ? "on" : ""}" data-tmode="own"><span class="em">✍️</span><span><b>I'll set my own</b><small>Already know your numbers? Type them in</small></span></button>
+        </div>
+        ${mode === "auto" ? `<div class="fields">
           <div class="field full">Sex (for the calorie formula)<div class="seg" data-seg="sex"><button data-v="m" class="${draft.sex === "m" ? "on" : ""}">Male</button><button data-v="f" class="${draft.sex === "f" ? "on" : ""}">Female</button></div></div>
           <label class="field">Age<input inputmode="numeric" data-f="age" value="${draft.age || ""}" placeholder="19"></label>
           <label class="field">Weight (lb)<input inputmode="numeric" data-f="weightLb" value="${draft.weightLb || ""}" placeholder="160"></label>
           <label class="field">Height (ft)<input inputmode="numeric" data-f="ft" value="${ft}" placeholder="5"></label>
           <label class="field">Height (in)<input inputmode="numeric" data-f="in" value="${inch}" placeholder="9"></label>
           <div class="field full">How active are you?<div class="seg" data-seg="activity"><button data-v="low" class="${draft.activity === "low" ? "on" : ""}">Chill</button><button data-v="mid" class="${draft.activity === "mid" ? "on" : ""}">Active</button><button data-v="high" class="${draft.activity === "high" ? "on" : ""}">Athlete</button></div></div>
-          <label class="field">Own calorie goal (optional)<input inputmode="numeric" data-f="customCal" value="${draft.customCal || ""}" placeholder="auto"></label>
-          <label class="field">Own protein goal, g (optional)<input inputmode="numeric" data-f="customProtein" value="${draft.customProtein || ""}" placeholder="auto"></label>
         </div>
-        <button class="skip" data-act="skipbody">Skip, use typical numbers</button></div>`;
+        <button class="skip" data-act="skipbody">Skip, use typical numbers</button>` : `<div class="fields">
+          <label class="field">Calories per day<input inputmode="numeric" data-f="customCal" value="${draft.customCal || ""}" placeholder="2200"></label>
+          <label class="field">Protein per day (g)<input inputmode="numeric" data-f="customProtein" value="${draft.customProtein || ""}" placeholder="150"></label>
+        </div>
+        <p class="hint-sm">Leave protein blank and we'll pick a good amount for your goal.</p>`}</div>`;
     } else if (s === "diet") {
       body = `<div class="step"><div class="kicker">3 OF 4</div><h1>Anything you <em>don't eat?</em></h1>
         <div class="label">Diet</div><div class="chips">${DIETS.map(([k, t]) => `<button class="chip ${draft.diet.includes(k) ? "on" : ""}" data-diet="${k}">${t}</button>`).join("")}</div>
@@ -142,6 +149,8 @@
       draft.age = age > 10 && age < 100 ? age : null;
       draft.weightLb = w > 60 && w < 500 ? w : null;
       draft.heightIn = ft > 3 && ft < 8 ? ft * 12 + inch : null;
+    }
+    if ($('[data-f="customCal"]')) {
       const cc = v("customCal"), cp = v("customProtein");
       draft.customCal = cc >= 1000 && cc <= 6000 ? cc : null;
       draft.customProtein = cp >= 20 && cp <= 400 ? cp : null;
@@ -169,10 +178,17 @@
     if (d.v) { readBodyFields(); draft[b.parentElement.dataset.seg] = d.v; renderOb(); return; }
     if (d.act === "treats") { draft.treats = !draft.treats; renderOb(); return; }
     if (d.act === "back") { readBodyFields(); stepIx = Math.max(-1, stepIx - 1); renderOb(); return; }
-    if (d.act === "skipbody") { draft.age = draft.weightLb = draft.heightIn = null; stepIx++; renderOb(); return; }
+    if (d.tmode) { readBodyFields(); draft.targetMode = d.tmode; renderOb(); return; }
+    if (d.act === "skipbody") { draft.age = draft.weightLb = draft.heightIn = draft.customCal = draft.customProtein = null; draft.targetMode = "auto"; stepIx++; renderOb(); return; }
     if (d.act === "account") { openAccount(); return; }
     if (d.act === "next") {
       readBodyFields();
+      if (STEPS[stepIx] === "body") {
+        const mode = draft.targetMode || (draft.customCal ? "own" : "auto");
+        if (mode === "own" && !draft.customCal) { toast("Enter calories between 1000 and 6000"); return; }
+        if (mode === "auto") draft.customCal = draft.customProtein = null;
+        draft.targetMode = mode;
+      }
       if (stepIx === STEPS.length - 1) { finishOnboarding(); return; }
       stepIx++; renderOb();
     }
