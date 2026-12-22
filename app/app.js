@@ -69,19 +69,29 @@
   const ALLERGIES = [["milk", "Dairy"], ["egg", "Eggs"], ["gluten", "Wheat"], ["soy", "Soy"], ["fish", "Fish"], ["shellfish", "Shellfish"], ["peanut", "Peanuts"], ["treenut", "Tree nuts"], ["sesame", "Sesame"]];
   const STYLES = [["healthy", "🥦 Healthy only"], ["nofried", "🚫 No fried food"], ["lowsodium", "🧂 Low sodium"], ["lowsugar", "🍬 Low sugar"], ["veggies", "🥕 Extra veggies"]];
   const PLAN_STYLES = [["balanced", "⚖️ Balanced"], ["protein", "💪 Max protein"], ["simple", "⚡ Fewest dishes"], ["veggie", "🥗 Veggie-forward"]];
-  const HALLS = [["lower-usdan", "Usdan"], ["the-farm-table-at-sherman-2", "Sherman"], ["the-farm-table-at-sherman", "Kosher Table"]];
+  // Schools come from data/schools.json (built by the menu reader).
+  let SCHOOLS = [];
+  const schoolOf = (id) => SCHOOLS.find((x) => x.id === id) || SCHOOLS[0] || { id: "brandeis", name: "Brandeis University", short: "Brandeis", halls: [] };
+  const school = () => schoolOf((profile && profile.school) || "brandeis");
+  const defaultHalls = (sc) => sc.halls.filter((h) => !h.kosher).map((h) => h.slug);
+  async function loadSchools() {
+    if (SCHOOLS.length) return;
+    try { SCHOOLS = await (await fetch(DATA + "schools.json", { cache: "no-cache" })).json(); } catch (e) { SCHOOLS = []; }
+  }
 
   let draft = null, stepIx = 0;
-  const STEPS = ["goal", "body", "diet", "halls"];
+  const STEPS = ["school", "goal", "body", "diet", "halls"];
+  const kick = () => `${stepIx + 1} OF ${STEPS.length}`;
 
   function startOnboarding(edit) {
-    draft = Object.assign({ goal: null, diet: [], styles: [], allergies: [], dislikes: [], halls: ["lower-usdan", "the-farm-table-at-sherman-2"], sex: "m", activity: "mid", treats: true }, edit ? profile : {});
+    draft = Object.assign({ school: null, goal: null, diet: [], styles: [], allergies: [], dislikes: [], halls: [], sex: "m", activity: "mid", treats: true }, edit ? profile : {});
+    if (edit && !draft.school) draft.school = "brandeis";
     stepIx = edit ? 0 : -1;
     renderOb();
   }
 
   function floatWords() {
-    const w = ["protein", "Usdan", "tikka masala", "Sherman", "oatmeal", "macros", "falafel", "grain bowl"];
+    const w = ["protein", "stir fry", "tikka masala", "omelet", "oatmeal", "macros", "falafel", "grain bowl"];
     return w.map((t, i) => `<span class="float-word" style="left:${(i * 37) % 85}%;top:${8 + ((i * 23) % 80)}%;animation-delay:-${i}s">${t}</span>`).join("");
   }
 
@@ -91,16 +101,20 @@
     if (stepIx === -1) {
       body = `<div class="step"><div class="kicker">PLATEPLAN · BRANDEIS</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
-        <p class="sub">Answer four quick questions. We'll read every dish at Usdan and Sherman and build your day around your goal.</p>
-</div>`;
+        <p class="sub">Answer a few quick questions. We'll read every dish in your dining halls and build your day around your goal.</p></div>`;
+    } else if (s === "school") {
+      canNext = !!draft.school;
+      body = `<div class="step"><div class="kicker">${kick()}</div><h1>Where do you <em>go to school?</em></h1>
+        <p class="sub">We read your dining halls' menus every morning.</p>
+        <div class="choices schools">${SCHOOLS.map((x) => `<button class="choice ${draft.school === x.id ? "on" : ""}" data-school="${x.id}"><span><b>${esc(x.name)}</b><small>${esc(x.area || "")}${x.days ? "" : " · menus coming soon"}</small></span></button>`).join("")}</div></div>`;
     } else if (s === "goal") {
       canNext = !!draft.goal;
-      body = `<div class="step"><div class="kicker">1 OF 4</div><h1>What's the <em>goal?</em></h1>
+      body = `<div class="step"><div class="kicker">${kick()}</div><h1>What's the <em>goal?</em></h1>
         <div class="choices">${GOALS.map(([k, e, t, d]) => `<button class="choice ${draft.goal === k ? "on" : ""}" data-goal="${k}"><span class="em">${e}</span><span><b>${t}</b><small>${d}</small></span></button>`).join("")}</div></div>`;
     } else if (s === "body") {
       const ft = draft.heightIn ? Math.floor(draft.heightIn / 12) : "", inch = draft.heightIn ? draft.heightIn % 12 : "";
       const mode = draft.targetMode || (draft.customCal ? "own" : "auto");
-      body = `<div class="step"><div class="kicker">2 OF 4</div><h1>Your calories <em>&amp; protein</em></h1>
+      body = `<div class="step"><div class="kicker">${kick()}</div><h1>Your calories <em>&amp; protein</em></h1>
         <p class="sub">Pick how you want to set your daily targets. You can change this any time.</p>
         <div class="choices tmode">
           <button class="choice ${mode === "auto" ? "on" : ""}" data-tmode="auto"><span class="em">🧮</span><span><b>Figure it out for me</b><small>We calculate them from your height, weight, age, sex and activity</small></span></button>
@@ -120,17 +134,19 @@
         </div>
         <p class="hint-sm">Leave protein blank and we'll pick a good amount for your goal.</p>`}</div>`;
     } else if (s === "diet") {
-      body = `<div class="step"><div class="kicker">3 OF 4</div><h1>Anything you <em>don't eat?</em></h1>
+      body = `<div class="step"><div class="kicker">${kick()}</div><h1>Anything you <em>don't eat?</em></h1>
         <div class="label">Diet</div><div class="chips">${DIETS.map(([k, t]) => `<button class="chip ${draft.diet.includes(k) ? "on" : ""}" data-diet="${k}">${t}</button>`).join("")}</div>
         <div class="label">Allergies</div><div class="chips">${ALLERGIES.map(([k, t]) => `<button class="chip ${draft.allergies.includes(k) ? "on" : ""}" data-allergy="${k}">${t}</button>`).join("")}</div>
         <div class="label">Eating style</div><div class="chips">${STYLES.map(([k, t]) => `<button class="chip ${(draft.styles || []).includes(k) ? "on" : ""}" data-style="${k}">${t}</button>`).join("")}</div>
         <div class="fields"><label class="field full">Foods you just don't like (comma separated)<input data-f="dislikes" value="${esc((draft.dislikes || []).join(", "))}" placeholder="mushrooms, olives, tofu"></label></div>
         ${learn.hidden.length ? `<div class="label">Dishes PlatePlan learned you skip (tap to bring back)</div><div class="chips">${learn.hidden.map((h, i) => `<button class="chip on hid" data-unhide="${i}">${esc(h)} ✕</button>`).join("")}</div>` : ""}</div>`;
     } else if (s === "halls") {
-      canNext = draft.halls.length > 0 || draft.diet.includes("kosher");
-      body = `<div class="step"><div class="kicker">4 OF 4</div><h1>Where do you <em>eat?</em></h1>
-        ${draft.diet.includes("kosher") ? `<p class="sub">You picked kosher, so we'll plan from the Kosher Table at Sherman.</p>` : `<p class="sub">Pick the halls you actually walk to.</p>
-        <div class="chips">${HALLS.map(([k, t]) => `<button class="chip ${draft.halls.includes(k) ? "on" : ""}" data-hall="${k}">${t}</button>`).join("")}</div>`}
+      const sc = schoolOf(draft.school), kh = sc.halls.find((h) => h.kosher), open = sc.halls.filter((h) => !h.kosher || !kh);
+      const kosherOnly = draft.diet.includes("kosher") && kh;
+      canNext = draft.halls.length > 0 || !!kosherOnly;
+      body = `<div class="step"><div class="kicker">${kick()}</div><h1>Where do you <em>eat?</em></h1>
+        ${kosherOnly ? `<p class="sub">You picked kosher, so we'll plan from ${esc(kh.name)}.</p>` : `<p class="sub">Pick the ${esc(sc.short)} halls you actually walk to.</p>
+        <div class="chips">${open.map((h) => `<button class="chip ${draft.halls.includes(h.slug) ? "on" : ""}" data-hall="${h.slug}">${esc(h.name)}</button>`).join("")}</div>`}
         <div class="label">Dessert</div><div class="chips"><button class="chip ${draft.treats ? "on" : ""}" data-act="treats">Allow one treat a day 🍪</button></div></div>`;
     }
     const last = stepIx === STEPS.length - 1;
@@ -175,6 +191,7 @@
     if (d.unhide != null) { readBodyFields(); const k = learn.hidden.splice(+d.unhide, 1)[0]; learn.scores[k] = 0; saveLearn(); renderOb(); return; }
     if (d.allergy) { readBodyFields(); toggle(draft.allergies, d.allergy); renderOb(); return; }
     if (d.hall) { toggle(draft.halls, d.hall); renderOb(); return; }
+    if (d.school) { if (draft.school !== d.school) { draft.school = d.school; draft.halls = defaultHalls(schoolOf(d.school)); } renderOb(); return; }
     if (d.v) { readBodyFields(); draft[b.parentElement.dataset.seg] = d.v; renderOb(); return; }
     if (d.act === "treats") { draft.treats = !draft.treats; renderOb(); return; }
     if (d.act === "back") { readBodyFields(); stepIx = Math.max(-1, stepIx - 1); renderOb(); return; }
@@ -195,6 +212,7 @@
   }
 
   function finishOnboarding() {
+    if (!profile || (profile.school || "brandeis") !== draft.school) { index = null; selected = null; }
     profile = draft; store.set("profile", profile);
     // Preferences changed, so throw away saved plans (but keep eaten history).
     app.innerHTML = `<section class="building"><div><div class="plate-spin"></div><h2>Building your plan</h2><p id="bmsg">Reading today's menus…</p></div></section>`;
@@ -214,10 +232,11 @@
 
   // ---------------- Data ----------------
   async function getJSON(path) {
-    if (cache[path]) return cache[path];
-    const r = await fetch(DATA + path, { cache: "no-cache" });
+    const key = school().id + "/" + path;
+    if (cache[key]) return cache[key];
+    const r = await fetch(DATA + key, { cache: "no-cache" });
     if (!r.ok) throw new Error(path + " " + r.status);
-    return (cache[path] = await r.json());
+    return (cache[key] = await r.json());
   }
 
   let selected = null;
@@ -226,6 +245,13 @@
       index = index || (await getJSON("index.json"));
     } catch (e) {
       app.innerHTML = `<section class="building"><div><h2>Menus didn't load</h2><p>Check your connection and refresh.</p></div></section>`;
+      return;
+    }
+    if (!index.dates.length) {
+      const sc = school();
+      app.innerHTML = `<section class="building"><div><h2>${esc(sc.short)} menus are coming soon</h2>
+        <p>We're hooking up ${esc(sc.name)}'s dining menus. Check back soon, or pick another school.</p>
+        <button class="btn" data-act="settings" style="margin-top:22px">Change school</button></div></section>`;
       return;
     }
     const today = todayISO();
@@ -256,7 +282,7 @@
       <section class="hero">
         <div class="days" role="tablist">${days.map((d) => `<button class="day ${d === selected ? "on" : ""}" data-day="${d}" role="tab" aria-selected="${d === selected}">${fmtDay(d, { weekday: "short" })}<small>${fmtDay(d, { month: "short", day: "numeric" })}</small></button>`).join("")}</div>
         <div class="pstyles" role="radiogroup" aria-label="Plan style">${PLAN_STYLES.map(([k, t]) => `<button class="pstyle ${(profile.planStyle || "balanced") === k ? "on" : ""}" data-pstyle="${k}" role="radio" aria-checked="${(profile.planStyle || "balanced") === k}">${t}</button>`).join("")}</div>
-        ${isDemo ? `<div class="demo-note">Dining halls are closed for break, so this is a real menu from ${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}. Fresh menus start when classes do.</div>` : ""}
+        ${isDemo ? `<div class="demo-note">${esc(school().short)} dining halls are closed right now, so this is a real menu from ${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}. Fresh menus start when classes do.</div>` : ""}
         <div class="hero-grid">
           <div class="ring" aria-label="${eaten.cal} of ${t.cal} calories eaten">
             <svg viewBox="0 0 150 150"><circle class="track" cx="75" cy="75" r="62"/>
@@ -278,7 +304,7 @@
       <main class="wrap">
         ${plan.meals.map(mealCard).join("")}
         ${plan.extras.length ? `<section class="extras"><h3>Other food today</h3><ul class="items">${plan.extras.map((x, i) => `<li class="it"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.note || "Logged by you")}</small></span><span class="num"><b>${r0(x.cal)} cal</b>${r0(x.protein)}g protein</span><button class="swap" data-rmextra="${i}" aria-label="Remove">✕</button></li>`).join("")}</ul></section>` : ""}
-        <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:28px">Nutrition comes from Brandeis Dining's posted menu. Always double-check allergens with dining staff.</p>
+        <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:28px">Nutrition comes from ${esc(school().name)}'s posted dining menu. Always double-check allergens with dining staff.</p>
       </main>
       <nav class="fab"><button data-act="log">+ I ate something else</button><button class="alt" data-act="shuffle">🎲 New plan</button></nav>`;
 
@@ -598,12 +624,13 @@
         <p class="gate-note">New here? Continuing with Google creates your account. We only see your name and email. <a href="../privacy.html" target="_blank">Privacy</a></p></div></div></section>`;
     Acct.button($("#gate-btn"), (fresh) => {
       reloadFromStorage();
-      if (!profile) { startOnboarding(false); toast("You're in! Let's set up your plan."); }
-      else { selected = null; loadAndShow(); toast(fresh ? "Welcome back! Your plan is loaded." : "Signed in. Your plan is saved."); }
+      selected = null; startApp();
+      toast(!profile ? "You're in! Let's set up your plan." : fresh ? "Welcome back! Your plan is loaded." : "Signed in. Your plan is saved.");
     });
   }
-  function startApp() {
+  async function startApp() {
     if (needsSignIn()) return renderGate();
+    await loadSchools();
     if (profile) loadAndShow(); else startOnboarding(false);
   }
 

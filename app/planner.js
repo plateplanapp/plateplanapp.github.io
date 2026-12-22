@@ -77,7 +77,9 @@
 
   function hallsFor(p, day) {
     let halls = day.locations.map((l) => l.slug);
-    if ((p.diet || []).includes("kosher")) return halls.filter((s) => s === "the-farm-table-at-sherman");
+    const kosherHalls = day.locations.filter((l) => l.kosher).map((l) => l.slug);
+    if ((p.diet || []).includes("kosher") && kosherHalls.length) return kosherHalls;
+    halls = halls.filter((s) => !kosherHalls.includes(s) || (p.halls || []).includes(s));
     if (p.halls && p.halls.length) halls = halls.filter((s) => p.halls.includes(s));
     return halls;
   }
