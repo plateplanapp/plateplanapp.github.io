@@ -26,6 +26,33 @@
     sesame: { codes: ["sesame"], words: /\b(sesame|tahini)\b/i },
   };
 
+  const FRIED = /\b(fried|fries|crispy|popcorn chicken|nuggets?|tots|tater|tempura|breaded|battered|onion rings|mozzarella sticks|hash brown|chips|wings|katsu|schnitzel|fritters?|egg rolls?|spring rolls?|churros?|doughnuts?|donuts?|funnel)\b/i;
+  const VEG = /\b(broccoli|spinach|kale|greens|salad|carrots?|cauliflower|zucchini|squash|peppers?|tomato(es)?|cucumbers?|brussels|green beans|asparagus|eggplant|mushrooms?|peas|corn|beets?|cabbage|okra|vegetables?|veggies?|veggie|edamame|chickpeas|beans|lentils?|fruit|melon|berries|apples?|oranges?|banana|pineapple|grapes)\b/i;
+  const norm = (n) => String(n || "").toLowerCase().replace(/\s+/g, " ").trim();
+  const isVeg = (it) => VEG.test(it.name) && (it.cal || 0) <= 250 && !FRIED.test(it.name);
+
+  // Why a dish doesn't fit this person (null = it fits).
+  function whyNot(it, p) {
+    const tags = it.tags || [], txt = itemText(it), d = p.diet || [], st = p.styles || [];
+    if (d.includes("vegan") && !tags.includes("vegan")) return "Not vegan";
+    if (d.includes("vegetarian") && !tags.includes("vegetarian") && !tags.includes("vegan")) return "Not vegetarian";
+    if (d.includes("glutenfree") && !tags.includes("made_without_gluten")) return "Has gluten";
+    if (d.includes("halal") && HALAL_BAD.test(txt) && !TURKEY_OK.test(txt)) return "Not halal";
+    for (const a of p.allergies || []) {
+      const r = ALLERGY_RULES[a];
+      if (!r) continue;
+      if ((it.allergens || []).some((c) => r.codes.includes(c)) || r.words.test(txt)) return "Allergy";
+    }
+    for (const w of p.dislikes || []) if (w && norm(it.name).includes(norm(w))) return "You don't like " + w;
+    const learned = p.learned || {};
+    if ((learned.hidden || []).includes(norm(it.name))) return "You hid this";
+    if (st.includes("nofried") && FRIED.test(it.name)) return "Fried";
+    if (st.includes("healthy") && ((it.satFat || 0) > 8 || (it.sodium || 0) > 1300 || (it.addedSugar || 0) > 15 || FRIED.test(it.name))) return "Not on the healthy list";
+    if (st.includes("lowsodium") && (it.sodium || 0) > 800) return "High sodium";
+    if (st.includes("lowsugar") && ((it.addedSugar || 0) > 10 || DESSERT.test(it.name))) return "High sugar";
+    return null;
+  }
+
   function calcTargets(p) {
     let cal = 2200, protein = 120;
     if (p.weightLb && p.heightIn && p.age) {
@@ -46,24 +73,7 @@
   function itemText(it) { return (it.name + " " + (it.ingredients || "")).toLowerCase(); }
 
   // Is this dish allowed for this person?
-  function allowed(it, p) {
-    const tags = it.tags || [], txt = itemText(it);
-    const d = p.diet || [];
-    if (d.includes("vegan") && !tags.includes("vegan")) return false;
-    if (d.includes("vegetarian") && !tags.includes("vegetarian") && !tags.includes("vegan")) return false;
-    if (d.includes("glutenfree") && !tags.includes("made_without_gluten")) return false;
-    if (d.includes("halal") && HALAL_BAD.test(txt) && !TURKEY_OK.test(txt)) return false;
-    for (const a of p.allergies || []) {
-      const r = ALLERGY_RULES[a];
-      if (!r) continue;
-      if ((it.allergens || []).some((c) => r.codes.includes(c))) return false;
-      if (r.words.test(txt)) return false;
-    }
-    for (const w of p.dislikes || []) {
-      if (w && it.name.toLowerCase().includes(w.toLowerCase())) return false;
-    }
-    return true;
-  }
+  function allowed(it, p) { return whyNot(it, p) === null; }
 
   function hallsFor(p, day) {
     let halls = day.locations.map((l) => l.slug);
@@ -116,18 +126,32 @@
     return t;
   }
 
-  function score(items, target) {
-    const t = totals(items);
+  function score(items, target, p) {
+    p = p || {};
+    const t = totals(items), st = p.styles || [], plan = p.planStyle || "balanced";
+    const proW = plan === "protein" ? 5 : 2.5;
+    const proTarget = plan === "protein" ? target.protein * 1.2 : target.protein;
     let s = Math.abs(t.cal - target.cal) / target.cal * 3;
-    if (t.protein < target.protein) s += (target.protein - t.protein) / Math.max(target.protein, 1) * 2.5;
+    if (t.protein < proTarget) s += (proTarget - t.protein) / Math.max(proTarget, 1) * proW;
     const stations = new Set(items.map((i) => i.station));
     s += (items.length - stations.size) * 0.15; // variety across stations
     if (t.cal) s += Math.max(0, (t.fat * 9) / t.cal - 0.4) * 2; // not too greasy
+    if (plan === "simple") s += Math.max(0, items.length - 2) * 0.35;
+    const vegCount = items.filter(isVeg).length;
+    if (plan === "veggie" || st.includes("veggies")) s += vegCount ? -Math.min(vegCount, 2) * 0.35 : 0.6;
+    if (st.includes("healthy")) {
+      const sod = items.reduce((a, i) => a + (i.sodium || 0) * (i.qty || 1), 0);
+      const sat = items.reduce((a, i) => a + (i.satFat || 0) * (i.qty || 1), 0);
+      s += Math.max(0, sod / Math.max(t.cal, 1) - 1.2) * 0.6 + Math.max(0, (sat * 9) / Math.max(t.cal, 1) - 0.1) * 3;
+      s -= Math.min(vegCount, 2) * 0.12;
+    }
+    const sc = (p.learned || {}).scores || {};
+    for (const i of items) s -= Math.max(-3, Math.min(3, sc[norm(i.name)] || 0)) * 0.08;
     return s;
   }
 
   // Pick 2-4 dishes that land close to the calorie and protein target.
-  function bestCombo(cands, target, rand, allowTreat) {
+  function bestCombo(cands, target, rand, allowTreat, p, mainId) {
     const by = { protein: [], side: [], light: [], treat: [] };
     for (const c of cands) by[c.role].push(c);
     const pick = (arr) => arr[Math.floor(rand() * arr.length)];
@@ -136,13 +160,15 @@
       const items = [];
       const used = new Set();
       const add = (it, qty) => { if (it && !used.has(it.id)) { used.add(it.id); items.push(Object.assign({}, it, { qty })); } };
-      if (by.protein.length) add(pick(by.protein), rand() < 0.3 ? 2 : 1);
-      const sides = 1 + Math.floor(rand() * 2);
+      const simple = p && p.planStyle === "simple";
+      const mains = mainId ? by.protein.filter((x) => x.id === mainId) : by.protein;
+      if (mains.length) add(pick(mains), rand() < 0.3 ? 2 : 1);
+      const sides = simple ? (rand() < 0.6 ? 1 : 0) : 1 + Math.floor(rand() * 2);
       for (let k = 0; k < sides; k++) add(pick(by.side.length && rand() < 0.75 ? by.side : by.protein.concat(by.side)), 1);
-      if (by.light.length && rand() < 0.7) add(pick(by.light), 1);
-      if (allowTreat && by.treat.length && rand() < 0.25) add(pick(by.treat), 1);
+      if (by.light.length && rand() < (p && (p.planStyle === "veggie" || (p.styles || []).includes("veggies")) ? 0.95 : simple ? 0.3 : 0.7)) add(pick(by.light), 1);
+      if (allowTreat && !(p && ((p.styles || []).includes("healthy") || (p.styles || []).includes("lowsugar"))) && by.treat.length && rand() < 0.25) add(pick(by.treat), 1);
       if (!items.length) continue;
-      const s = score(items, target);
+      const s = score(items, target, p);
       if (s < bestS) { bestS = s; best = items; }
     }
     return best ? { items: best, score: bestS } : null;
@@ -189,7 +215,7 @@
       for (const slug of halls) {
         const c = candidates(day, slug, n, profile);
         if (!c || c.items.length < 2) continue;
-        const r = bestCombo(c.items, target, rand, profile.treats !== false && !treatUsed);
+        const r = bestCombo(c.items, target, rand, profile.treats !== false && !treatUsed, profile);
         if (r && (!best || r.score < best.score)) best = Object.assign(r, { slug, hall: c.loc.name, hours: c.meal.hours });
       }
       if (best && best.items.some((i) => i.role === "treat")) treatUsed = true;
@@ -198,6 +224,27 @@
     }
     const all = meals.flatMap((m) => m.items).concat(extras);
     return { targets, meals, extras, totals: totals(all) };
+  }
+
+  // Up to n different ways to eat one meal: different main dish and/or hall.
+  function mealOptions(day, profile, mealName, target, n) {
+    const out = [], seenMain = new Set();
+    for (const slug of hallsFor(profile, day)) {
+      const c = candidates(day, slug, mealName, profile);
+      if (!c || c.items.length < 2) continue;
+      const mains = c.items.filter((i) => i.role === "protein");
+      const tries = mains.length ? mains : [null];
+      for (const m of tries) {
+        const r = bestCombo(c.items, target, rng(hash(mealName + slug + (m ? m.id : ""))), false, profile, m ? m.id : null);
+        if (!r) continue;
+        const key = slug + "|" + (r.items[0] && r.items[0].id);
+        if (seenMain.has(key)) continue; seenMain.add(key);
+        out.push({ slug, hall: c.loc.name, hours: c.meal.hours, items: r.items, totals: totals(r.items), score: r.score });
+      }
+    }
+    out.sort((a, b) => a.score - b.score);
+    // keep variety: at most 2 options with the same hall at the top
+    return out.slice(0, n || 4);
   }
 
   // Alternatives for one dish in a meal, closest in calories/protein first.
@@ -212,7 +259,7 @@
       .slice(0, 12);
   }
 
-  const api = { calcTargets, allowed, planDay, swapOptions, totals, candidates, mealNames, ALLERGY_RULES };
+  const api = { calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Planner = api;
 })(this);

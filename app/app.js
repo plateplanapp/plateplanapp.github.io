@@ -13,6 +13,18 @@
   };
 
   let profile = store.get("profile", null);
+  let learn = store.get("learn", { scores: {}, hidden: [] });
+  const P = () => Object.assign({}, profile, { learned: learn });
+  const saveLearn = () => store.set("learn", learn);
+  // Nudge how much we think you like a dish. Two strikes and it's hidden.
+  function feel(name, delta) {
+    const k = Planner.norm(name); if (!k) return null;
+    learn.scores[k] = Math.max(-5, Math.min(5, (learn.scores[k] || 0) + delta));
+    let hid = null;
+    if (learn.scores[k] <= -2 && !learn.hidden.includes(k)) { learn.hidden.push(k); hid = name; }
+    saveLearn(); return hid;
+  }
+  function hide(name) { const k = Planner.norm(name); if (!learn.hidden.includes(k)) learn.hidden.push(k); learn.scores[k] = Math.min(learn.scores[k] || 0, -2); saveLearn(); }
   let index = null, day = null, dayState = null, plan = null;
   const cache = {};
 
@@ -54,13 +66,15 @@
   ];
   const DIETS = [["vegetarian", "Vegetarian"], ["vegan", "Vegan"], ["kosher", "Kosher"], ["halal", "Halal"], ["glutenfree", "Gluten-free"]];
   const ALLERGIES = [["milk", "Dairy"], ["egg", "Eggs"], ["gluten", "Wheat"], ["soy", "Soy"], ["fish", "Fish"], ["shellfish", "Shellfish"], ["peanut", "Peanuts"], ["treenut", "Tree nuts"], ["sesame", "Sesame"]];
+  const STYLES = [["healthy", "🥦 Healthy only"], ["nofried", "🚫 No fried food"], ["lowsodium", "🧂 Low sodium"], ["lowsugar", "🍬 Low sugar"], ["veggies", "🥕 Extra veggies"]];
+  const PLAN_STYLES = [["balanced", "⚖️ Balanced"], ["protein", "💪 Max protein"], ["simple", "⚡ Fewest dishes"], ["veggie", "🥗 Veggie-forward"]];
   const HALLS = [["lower-usdan", "Usdan"], ["the-farm-table-at-sherman-2", "Sherman"], ["the-farm-table-at-sherman", "Kosher Table"]];
 
   let draft = null, stepIx = 0;
   const STEPS = ["goal", "body", "diet", "halls"];
 
   function startOnboarding(edit) {
-    draft = Object.assign({ goal: null, diet: [], allergies: [], dislikes: [], halls: ["lower-usdan", "the-farm-table-at-sherman-2"], sex: "m", activity: "mid", treats: true }, edit ? profile : {});
+    draft = Object.assign({ goal: null, diet: [], styles: [], allergies: [], dislikes: [], halls: ["lower-usdan", "the-farm-table-at-sherman-2"], sex: "m", activity: "mid", treats: true }, edit ? profile : {});
     stepIx = edit ? 0 : -1;
     renderOb();
   }
@@ -100,7 +114,9 @@
       body = `<div class="step"><div class="kicker">3 OF 4</div><h1>Anything you <em>don't eat?</em></h1>
         <div class="label">Diet</div><div class="chips">${DIETS.map(([k, t]) => `<button class="chip ${draft.diet.includes(k) ? "on" : ""}" data-diet="${k}">${t}</button>`).join("")}</div>
         <div class="label">Allergies</div><div class="chips">${ALLERGIES.map(([k, t]) => `<button class="chip ${draft.allergies.includes(k) ? "on" : ""}" data-allergy="${k}">${t}</button>`).join("")}</div>
-        <div class="fields"><label class="field full">Foods you just don't like (comma separated)<input data-f="dislikes" value="${esc((draft.dislikes || []).join(", "))}" placeholder="mushrooms, olives, tofu"></label></div></div>`;
+        <div class="label">Eating style</div><div class="chips">${STYLES.map(([k, t]) => `<button class="chip ${(draft.styles || []).includes(k) ? "on" : ""}" data-style="${k}">${t}</button>`).join("")}</div>
+        <div class="fields"><label class="field full">Foods you just don't like (comma separated)<input data-f="dislikes" value="${esc((draft.dislikes || []).join(", "))}" placeholder="mushrooms, olives, tofu"></label></div>
+        ${learn.hidden.length ? `<div class="label">Dishes PlatePlan learned you skip (tap to bring back)</div><div class="chips">${learn.hidden.map((h, i) => `<button class="chip on hid" data-unhide="${i}">${esc(h)} ✕</button>`).join("")}</div>` : ""}</div>`;
     } else if (s === "halls") {
       canNext = draft.halls.length > 0 || draft.diet.includes("kosher");
       body = `<div class="step"><div class="kicker">4 OF 4</div><h1>Where do you <em>eat?</em></h1>
@@ -144,6 +160,8 @@
       if (d.diet === "vegetarian" && draft.diet.includes("vegetarian")) draft.diet = draft.diet.filter((x) => x !== "vegan");
       renderOb(); return;
     }
+    if (d.style) { readBodyFields(); draft.styles = draft.styles || []; toggle(draft.styles, d.style); renderOb(); return; }
+    if (d.unhide != null) { readBodyFields(); const k = learn.hidden.splice(+d.unhide, 1)[0]; learn.scores[k] = 0; saveLearn(); renderOb(); return; }
     if (d.allergy) { readBodyFields(); toggle(draft.allergies, d.allergy); renderOb(); return; }
     if (d.hall) { toggle(draft.halls, d.hall); renderOb(); return; }
     if (d.v) { readBodyFields(); draft[b.parentElement.dataset.seg] = d.v; renderOb(); return; }
@@ -202,7 +220,7 @@
 
   // ---------------- Today ----------------
   function renderToday(animate) {
-    plan = Planner.planDay(day, profile, dayState);
+    plan = Planner.planDay(day, P(), dayState);
     const t = plan.targets, today = todayISO();
     let eaten = { cal: 0, protein: 0 };
     plan.meals.forEach((m) => { if (m.eaten || m.outside) { eaten.cal += m.totals.cal; eaten.protein += m.totals.protein; } });
@@ -218,6 +236,7 @@
         <button class="icon-btn" data-act="settings" aria-label="Edit my preferences">⚙︎</button></header>
       <section class="hero">
         <div class="days" role="tablist">${days.map((d) => `<button class="day ${d === selected ? "on" : ""}" data-day="${d}" role="tab" aria-selected="${d === selected}">${fmtDay(d, { weekday: "short" })}<small>${fmtDay(d, { month: "short", day: "numeric" })}</small></button>`).join("")}</div>
+        <div class="pstyles" role="radiogroup" aria-label="Plan style">${PLAN_STYLES.map(([k, t]) => `<button class="pstyle ${(profile.planStyle || "balanced") === k ? "on" : ""}" data-pstyle="${k}" role="radio" aria-checked="${(profile.planStyle || "balanced") === k}">${t}</button>`).join("")}</div>
         ${isDemo ? `<div class="demo-note">Dining halls are closed for break, so this is a real menu from ${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}. Fresh menus start when classes do.</div>` : ""}
         <div class="hero-grid">
           <div class="ring" aria-label="${eaten.cal} of ${t.cal} calories eaten">
@@ -265,7 +284,7 @@
 
   function mealCard(m) {
     if (m.empty) return `<section class="meal"><div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">Nothing matched your preferences here today.</div></div></div>
-      <div class="meal-actions"><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
+      <div class="meal-actions"><button class="mini" data-menu="${m.name}">📋 See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
     const where = m.outside ? `<b>Outside food</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
     return `<section class="meal ${m.eaten || m.outside ? "eaten" : ""}" data-meal="${m.name}">
       <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${where}</div></div>
@@ -279,7 +298,7 @@
       <div class="meal-actions">
         ${m.outside ? `<button class="mini" data-undo="${m.name}">Undo</button>` :
           m.eaten ? `<button class="mini done" data-eat="${m.name}">✓ Ate it</button>` :
-          `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">I ate something else</button>`}
+          `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-opts="${m.name}">🔀 Other options</button><button class="mini" data-menu="${m.name}">📋 Full menu</button><button class="mini" data-log="${m.name}">Ate something else</button>`}
       </div></section>`;
   }
 
@@ -295,13 +314,16 @@
     if (d.day) { selected = d.day; loadAndShow(d.day); window.scrollTo({ top: 0 }); return; }
     if (d.act === "settings") { startOnboarding(true); return; }
     if (d.act === "targets") { openTargets(); return; }
+    if (d.pstyle) { profile.planStyle = d.pstyle; store.set("profile", profile); renderToday(false); toast("Plan rebuilt: " + PLAN_STYLES.find((x) => x[0] === d.pstyle)[1]); return; }
+    if (d.opts) { openOptions(d.opts); return; }
+    if (d.menu) { openMenu.slug = null; openMenu(d.menu); return; }
     if (d.act === "shuffle") { dayState.seed = (dayState.seed || 0) + 1; saveDay(); renderToday(false); toast("🎲 Fresh picks for the meals you haven't eaten"); return; }
     if (d.act === "log") { openLog(null); return; }
     if (d.log) { openLog(d.log); return; }
     if (d.eat) {
       const was = dayState.locked[d.eat] && dayState.locked[d.eat].eaten;
       if (was) { dayState.locked[d.eat].eaten = false; }
-      else { lockMeal(d.eat, { eaten: true }); const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top); }
+      else { lockMeal(d.eat, { eaten: true }); dayState.locked[d.eat].items.forEach((it) => feel(it.name, 0.5)); const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top); }
       saveDay(); renderToday(false);
       if (!was) toast("Nice. The rest of your day is rebalanced.");
       return;
@@ -326,21 +348,91 @@
 
   function openSwap(mealName, ix) {
     const m = plan.meals.find((x) => x.name === mealName); const cur = m.items[ix];
-    const opts = Planner.swapOptions(day, profile, m.slug, mealName, cur, m.items);
+    const opts = Planner.swapOptions(day, P(), m.slug, mealName, cur, m.items);
     openSheet(`<h2>Swap ${esc(cur.name)}</h2><p class="hint">Other dishes at ${esc(m.hall)} for ${mealName.toLowerCase()}, closest match first.</p>
       ${opts.map((o, i) => `<button class="opt" data-pick="${i}" style="animation-delay:${i * 0.03}s"><span class="nm"><b>${esc(o.name)}</b><small>${esc(o.serving)} · ${esc(o.station)}</small></span><span class="num"><b>${r0(o.cal)} cal</b>${r0(o.protein)}g pro</span></button>`).join("") || `<p class="hint">No other options fit your preferences.</p>`}
       ${(cur.qty || 1) > 1 ? `<button class="opt" data-half="1"><span class="nm"><b>Just one serving</b><small>Instead of ${cur.qty}</small></span></button>` : `<button class="opt" data-double="1"><span class="nm"><b>Make it a double</b><small>Two servings of ${esc(cur.name)}</small></span></button>`}
-      <button class="opt" data-drop="1"><span class="nm"><b>Remove it</b><small>Skip this dish</small></span></button>`,
+      <button class="opt" data-drop="1"><span class="nm"><b>Remove it</b><small>Skip this dish</small></span></button>
+      <button class="opt never" data-never="1"><span class="nm"><b>👎 Never suggest ${esc(cur.name)}</b><small>PlatePlan will stop picking it for you</small></span></button>`,
       (e) => {
         const b = e.target.closest("button"); if (!b) return;
         lockMeal(mealName);
         const items = dayState.locked[mealName].items;
-        if (b.dataset.pick != null) items[ix] = slim(Object.assign({}, opts[+b.dataset.pick], { qty: 1 }));
-        else if (b.dataset.double) items[ix].qty = 2;
+        let msg = "Swapped. Other meals adjusted to match.", hid = null;
+        if (b.dataset.never) {
+          hide(cur.name); delete dayState.locked[mealName];
+          saveDay(); closeSheet(); renderToday(false); toast(`Got it. No more ${cur.name}.`); return;
+        }
+        if (b.dataset.pick != null) { const o = opts[+b.dataset.pick]; items[ix] = slim(Object.assign({}, o, { qty: 1 })); hid = feel(cur.name, -1); feel(o.name, 1); }
+        else if (b.dataset.double) { items[ix].qty = 2; feel(cur.name, 1); }
         else if (b.dataset.half) items[ix].qty = 1;
-        else if (b.dataset.drop) items.splice(ix, 1);
-        saveDay(); closeSheet(); renderToday(false); toast("Swapped. Other meals adjusted to match.");
+        else if (b.dataset.drop) { items.splice(ix, 1); hid = feel(cur.name, -1); }
+        if (hid) msg = `Noticed you keep skipping ${hid}. We'll stop suggesting it.`;
+        saveDay(); closeSheet(); renderToday(false); toast(msg);
       });
+  }
+
+  function openOptions(mealName) {
+    const m = plan.meals.find((x) => x.name === mealName);
+    const target = m.target || { cal: m.totals.cal, protein: m.totals.protein };
+    const opts = Planner.mealOptions(day, P(), mealName, target, 4);
+    openSheet(`<h2>Other ways to eat ${mealName.toLowerCase()}</h2><p class="hint">Each one lands near ${r0(target.cal)} cal and ${r0(target.protein)}g protein. Tap one to use it.</p>
+      ${opts.map((o, i) => `<button class="opt combo" data-choose="${i}" style="animation-delay:${i * 0.05}s"><span class="nm"><b>${esc(o.hall)}${o.slug === m.slug ? "" : " (different hall)"}</b>
+        <small>${o.items.map((it) => ((it.qty || 1) > 1 ? it.qty + "× " : "") + esc(it.name)).join(" · ")}</small></span>
+        <span class="num"><b>${o.totals.cal} cal</b>${o.totals.protein}g pro</span></button>`).join("") || `<p class="hint">No other combinations fit today.</p>`}`,
+      (e) => {
+        const b = e.target.closest("[data-choose]"); if (!b) return;
+        const o = opts[+b.dataset.choose];
+        dayState.locked[mealName] = { slug: o.slug, items: o.items.map(slim) };
+        o.items.forEach((it) => feel(it.name, 0.5));
+        saveDay(); closeSheet(); renderToday(false); toast("Done. The rest of your day adjusted.");
+      });
+  }
+
+  let menuFilter = "fits";
+  function openMenu(mealName, scrollTop) {
+    const m = plan.meals.find((x) => x.name === mealName);
+    const locs = day.locations.filter((l) => l.meals.some((mm) => mm.name === mealName));
+    const slug = (openMenu.slug && locs.some((l) => l.slug === openMenu.slug)) ? openMenu.slug : (m.slug || (locs[0] && locs[0].slug));
+    openMenu.slug = slug;
+    const loc = locs.find((l) => l.slug === slug), meal = loc && loc.meals.find((mm) => mm.name === mealName);
+    const inPlan = new Set((m.items || []).map((i) => i.id));
+    const FILTERS = [["fits", "Fits me"], ["protein", "High protein"], ["light", "Under 300 cal"], ["veg", "Veggies"], ["all", "Everything"]];
+    const pass = (it, why) => {
+      if (menuFilter === "fits") return !why;
+      if (menuFilter === "protein") return !why && (it.protein || 0) >= 15;
+      if (menuFilter === "light") return !why && (it.cal || 0) < 300;
+      if (menuFilter === "veg") return !why && Planner.isVeg(it);
+      return true;
+    };
+    const stations = meal ? meal.stations.map((st) => {
+      const rows = st.items.filter((it) => it.cal).map((it) => [it, Planner.whyNot(it, P())]).filter(([it, why]) => pass(it, why));
+      if (!rows.length) return "";
+      return `<div class="station"><h3>${esc(st.name)}</h3>${rows.map(([it, why]) => `<div class="mrow ${why ? "no" : ""}">
+        <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || "1 serving")}${why ? ` · <em>${esc(why)}</em>` : ""}${(it.tags || []).includes("vegan") ? " · 🌱" : ""}</small></span>
+        <span class="num"><b>${r0(it.cal)}</b>${r0(it.protein)}g · ${r0(it.carbs)}c · ${r0(it.fat)}f</span>
+        ${inPlan.has(it.id) ? `<span class="inplan">✓ In plan</span>` : why ? "" : `<button class="add" data-add="${esc(it.id)}">+ Add</button>`}</div>`).join("")}</div>`;
+    }).join("") : "";
+    openSheet(`<h2>${mealName} menu</h2><p class="hint">${esc(meal ? meal.hours : "")} · cal · protein · carbs · fat per serving</p>
+      <div class="tabs">${locs.map((l) => `<button class="tab ${l.slug === slug ? "on" : ""}" data-hall="${l.slug}">${esc(l.name)}</button>`).join("")}</div>
+      <div class="tabs small">${FILTERS.map(([k, t]) => `<button class="tab ${menuFilter === k ? "on" : ""}" data-filter="${k}">${t}</button>`).join("")}</div>
+      <div class="menu-list">${stations || `<p class="hint">Nothing here matches that filter.</p>`}</div>`,
+      (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        const sc = $(".sheet").scrollTop;
+        if (b.dataset.hall) { openMenu.slug = b.dataset.hall; openMenu(mealName); return; }
+        if (b.dataset.filter) { menuFilter = b.dataset.filter; openMenu(mealName); return; }
+        if (b.dataset.add) {
+          const it = meal.stations.flatMap((st) => st.items.map((x) => Object.assign({}, x, { station: st.name }))).find((x) => x.id === b.dataset.add);
+          if (!dayState.locked[mealName] || dayState.locked[mealName].slug !== slug) {
+            if (slug === m.slug) lockMeal(mealName); else dayState.locked[mealName] = { slug, items: [] };
+          }
+          dayState.locked[mealName].items.push(slim(Object.assign({}, it, { qty: 1 })));
+          feel(it.name, 1); saveDay(); renderToday(false); toast(`Added ${it.name} to ${mealName.toLowerCase()}`);
+          openMenu(mealName, sc);
+        }
+      });
+    if (scrollTop) $(".sheet").scrollTop = scrollTop;
   }
 
   function openTargets() {
