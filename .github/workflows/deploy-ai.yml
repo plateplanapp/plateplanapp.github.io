@@ -32,5 +32,12 @@ jobs:
         if: steps.keys.outputs.ready == 'yes'
         run: |
           npm ci
+          # Find or create the storage for student accounts, then point wrangler.toml at it
+          ID=$(npx wrangler kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const n=JSON.parse(s).find(x=>(x.title==="plateplan-users"||x.title.endsWith("-plateplan-users")));console.log(n?n.id:"")})')
+          if [ -z "$ID" ]; then
+            npx wrangler kv namespace create plateplan-users
+            ID=$(npx wrangler kv namespace list | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const n=JSON.parse(s).find(x=>(x.title==="plateplan-users"||x.title.endsWith("-plateplan-users")));console.log(n?n.id:"")})')
+          fi
+          sed -i "s/KV_NAMESPACE_ID/$ID/" wrangler.toml
           npx wrangler deploy
           echo "$ANTHROPIC_API_KEY" | npx wrangler secret put ANTHROPIC_API_KEY

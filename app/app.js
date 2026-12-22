@@ -9,8 +9,9 @@
 
   const store = {
     get(k, d) { try { const v = localStorage.getItem("pp:" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem("pp:" + k, JSON.stringify(v)); } catch (e) {} },
+    set(k, v) { try { localStorage.setItem("pp:" + k, JSON.stringify(v)); } catch (e) {} if (window.PPAccount) PPAccount.changed(); },
   };
+  const Acct = window.PPAccount || { enabled: () => false, user: () => null, on() {}, pull: async () => false };
 
   let profile = store.get("profile", null);
   let learn = store.get("learn", { scores: {}, hidden: [] });
@@ -90,7 +91,8 @@
     if (stepIx === -1) {
       body = `<div class="step"><div class="kicker">PLATEPLAN · BRANDEIS</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
-        <p class="sub">Answer four quick questions. We'll read every dish at Usdan and Sherman and build your day around your goal.</p></div>`;
+        <p class="sub">Answer four quick questions. We'll read every dish at Usdan and Sherman and build your day around your goal.</p>
+        ${Acct.enabled() && !Acct.user() ? `<button class="link-btn" data-act="account">Already use PlatePlan? Sign in →</button>` : ""}</div>`;
     } else if (s === "goal") {
       canNext = !!draft.goal;
       body = `<div class="step"><div class="kicker">1 OF 4</div><h1>What's the <em>goal?</em></h1>
@@ -168,6 +170,7 @@
     if (d.act === "treats") { draft.treats = !draft.treats; renderOb(); return; }
     if (d.act === "back") { readBodyFields(); stepIx = Math.max(-1, stepIx - 1); renderOb(); return; }
     if (d.act === "skipbody") { draft.age = draft.weightLb = draft.heightIn = null; stepIx++; renderOb(); return; }
+    if (d.act === "account") { openAccount(); return; }
     if (d.act === "next") {
       readBodyFields();
       if (stepIx === STEPS.length - 1) { finishOnboarding(); return; }
@@ -233,7 +236,7 @@
 
     app.innerHTML = `
       <header class="top"><a class="logo" href="../">Plate<span>Plan</span></a>
-        <button class="icon-btn" data-act="settings" aria-label="Edit my preferences">⚙︎</button></header>
+        <div class="top-btns">${acctBtn()}<button class="icon-btn" data-act="settings" aria-label="Edit my preferences">⚙︎</button></div></header>
       <section class="hero">
         <div class="days" role="tablist">${days.map((d) => `<button class="day ${d === selected ? "on" : ""}" data-day="${d}" role="tab" aria-selected="${d === selected}">${fmtDay(d, { weekday: "short" })}<small>${fmtDay(d, { month: "short", day: "numeric" })}</small></button>`).join("")}</div>
         <div class="pstyles" role="radiogroup" aria-label="Plan style">${PLAN_STYLES.map(([k, t]) => `<button class="pstyle ${(profile.planStyle || "balanced") === k ? "on" : ""}" data-pstyle="${k}" role="radio" aria-checked="${(profile.planStyle || "balanced") === k}">${t}</button>`).join("")}</div>
@@ -313,6 +316,7 @@
     const d = b.dataset;
     if (d.day) { selected = d.day; loadAndShow(d.day); window.scrollTo({ top: 0 }); return; }
     if (d.act === "settings") { startOnboarding(true); return; }
+    if (d.act === "account") { openAccount(); return; }
     if (d.act === "targets") { openTargets(); return; }
     if (d.pstyle) { profile.planStyle = d.pstyle; store.set("profile", profile); renderToday(false); toast("Plan rebuilt: " + PLAN_STYLES.find((x) => x[0] === d.pstyle)[1]); return; }
     if (d.opts) { openOptions(d.opts); return; }
@@ -557,7 +561,55 @@
     btn.disabled = false; btn.textContent = "✨ Figure out the nutrition";
   }
 
+  // ---------------- Accounts ----------------
+  function acctBtn() {
+    if (!Acct.enabled()) return "";
+    const u = Acct.user();
+    if (!u) return `<button class="acct-btn" data-act="account">Sign in</button>`;
+    const pic = u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : esc((u.name || u.email || "?")[0].toUpperCase());
+    return `<button class="icon-btn acct-pic" data-act="account" aria-label="My account">${pic}</button>`;
+  }
+  // Reload everything from storage (after signing in or syncing from another device).
+  function reloadFromStorage() {
+    profile = store.get("profile", null);
+    learn = store.get("learn", { scores: {}, hidden: [] });
+    if (!profile) return;
+    if (app.querySelector(".ob")) { selected = null; loadAndShow(); return; }
+    if (selected) { dayState = store.get("day:" + selected, { seed: 0, locked: {}, extras: [] }); renderToday(false); }
+  }
+  function openAccount() {
+    const u = Acct.user();
+    if (!u) {
+      openSheet(`<h2>Save your PlatePlan</h2>
+        <p class="hint">Sign in to keep your goals, tastes and meal plans on every device. Your phone and laptop stay in sync.</p>
+        <ul class="acct-perks"><li>📱 Same plan on your phone and laptop</li><li>🧠 It keeps learning what you like</li><li>🔒 We only see your name and email</li></ul>
+        <div id="gbtn" class="gbtn"></div>`);
+      Acct.button($("#gbtn"), (fresh) => {
+        closeSheet();
+        if (fresh) { reloadFromStorage(); toast("Welcome back! Your plan is loaded."); }
+        else { toast("Signed in. Your plan is saved."); if (profile && !app.querySelector(".ob")) renderToday(false); }
+      });
+      return;
+    }
+    openSheet(`<h2>Your account</h2>
+      <div class="acct-card">${u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : ""}<div><b>${esc(u.name || "Signed in")}</b><small>${esc(u.email)}</small></div></div>
+      <p class="hint">${Acct.status() === "offline" ? "⚠️ Couldn't reach the server. Changes will save when you're back online." : "✓ Your goals, tastes and plans are saved to your account."}</p>
+      <div class="acct-actions"><button class="btn ghost" data-a="out">Sign out</button>
+      <button class="link-btn danger" data-a="del">Delete my saved data</button></div>`, async (e) => {
+      const b = e.target.closest("[data-a]"); if (!b) return;
+      if (b.dataset.a === "out") { await Acct.signOut(); closeSheet(); toast("Signed out. Your plan stays on this device."); if (profile && !app.querySelector(".ob")) renderToday(false); }
+      if (b.dataset.a === "del") {
+        if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete for good"; return; }
+        try { await Acct.deleteAccount(); closeSheet(); toast("Deleted. Your plan stays on this device only."); if (profile && !app.querySelector(".ob")) renderToday(false); }
+        catch (err) { toast("Couldn't delete right now. Try again."); }
+      }
+    });
+  }
+  Acct.on((s) => { if (s === "signedout" && profile && !app.querySelector(".ob")) renderToday(false); });
+
   // ---------------- Boot ----------------
   app.addEventListener("click", (e) => (profile && !app.querySelector(".ob") ? onTodayClick(e) : onObClick(e)));
   if (profile) loadAndShow(); else startOnboarding(false);
+  // Signed in? Grab anything newer saved from another device.
+  Acct.pull().then((changed) => { if (changed) { reloadFromStorage(); toast("Synced from your account"); } });
 })();
