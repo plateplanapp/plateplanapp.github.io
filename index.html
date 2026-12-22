@@ -49,6 +49,15 @@
 
   .btn { display:inline-flex; align-items:center; gap:10px; background:var(--lime); color:var(--green); font-weight:800; font-size:18px; padding:18px 30px; border-radius:99px; text-decoration:none; margin-top:36px; transition:transform .2s, box-shadow .2s; }
   .btn:hover { transform:translateY(-3px) scale(1.02); box-shadow:0 14px 30px rgba(0,0,0,.25); }
+  .cta-row { display:flex; flex-wrap:wrap; gap:14px; justify-content:center; margin-top:36px; }
+  .cta-row .btn { margin-top:0; }
+  .btn.try { background:var(--pop); color:#fff; animation:tryPulse 2.4s ease-in-out infinite; }
+  @keyframes tryPulse { 0%,100% { box-shadow:0 0 0 0 rgba(255,91,46,.55); } 50% { box-shadow:0 0 0 14px rgba(255,91,46,0); } }
+  .btn.ghost-btn { background:transparent; color:var(--cream); border:2px solid rgba(246,241,230,.35); }
+  .try-note { font-size:14px; color:#b9cdbf; margin-top:16px; }
+  .top-links { display:flex; gap:8px; }
+  .top .mini.try-mini { background:var(--pop); color:#fff; }
+  @media (prefers-reduced-motion:reduce) { .btn.try { animation:none; } }
   .btn:focus-visible, .top .mini:focus-visible { outline:3px solid var(--pop); outline-offset:3px; }
   .scroll-cue { position:absolute; bottom:26px; left:50%; translate:-50% 0; font-size:13px; color:#b9cdbf; display:flex; flex-direction:column; align-items:center; gap:6px; }
   .scroll-cue i { width:2px; height:34px; background:linear-gradient(var(--lime), transparent); animation:cue 1.8s ease-in-out infinite; transform-origin:top; }
@@ -137,7 +146,7 @@
 <div class="progress" aria-hidden="true"></div>
 <nav class="top">
   <a class="logo" href="#top">Plate<span>Plan</span></a>
-  <a class="mini" href="#join">Join waitlist</a>
+  <span class="top-links"><a class="mini try-mini" href="app/">Try it</a><a class="mini" href="#join">Join waitlist</a></span>
 </nav>
 
 <!-- 1. Hook -->
@@ -151,7 +160,11 @@
     <p class="kicker r">For Brandeis students</p>
     <h1 class="r">Stop guessing at <em>Usdan.</em></h1>
     <p class="sub r">Your dining hall meals, planned around your goals. Every single day.</p>
-    <a class="btn r" href="#join">Join the waitlist →</a>
+    <div class="cta-row r">
+      <a class="btn try" href="app/">Try it now, free →</a>
+      <a class="btn ghost-btn" href="#join">Join the waitlist</a>
+    </div>
+    <p class="try-note r">Beta is live. Over break it runs on real menus from December.</p>
   </div>
   <div class="scroll-cue" aria-hidden="true">Scroll<i></i></div>
 </section>
@@ -264,6 +277,7 @@
       <iframe data-tally-src="https://tally.so/embed/jeMdX1?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1" loading="lazy" width="100%" height="600" frameborder="0" marginheight="0" marginwidth="0" title="PlatePlan waitlist"></iframe>
     </div>
     <p class="note">Form not loading? <a href="https://tally.so/r/jeMdX1">Open it here</a>.</p>
+    <a class="btn try r" href="app/">Or try the beta right now →</a>
   </div>
 </section>
 <footer>PlatePlan is an independent student project, not affiliated with Brandeis University or its dining provider. Nutrition numbers come from published menus and are estimates. The photo scan above is an illustration.</footer>
