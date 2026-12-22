@@ -237,3 +237,5 @@ p { margin:0; }
 .gate-btn { justify-content:flex-start; margin-top:26px; }
 .gate-note { font-size:14px; opacity:.75; margin-top:16px; max-width:340px; }
 .gate-note a { color:var(--lime); }
+.hint-sm { font-size:14px; opacity:.7; margin-top:10px; }
+.tmode { margin-bottom:18px; }
