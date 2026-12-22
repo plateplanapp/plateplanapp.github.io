@@ -98,8 +98,13 @@ p { margin:0; }
 .macro { font-size:13px; }
 .macro .row { display:flex; justify-content:space-between; color:#b9cdbf; font-weight:600; }
 .macro .row b { color:var(--cream); }
-.mbar { height:8px; border-radius:9px; background:rgba(246,241,230,.12); margin-top:5px; overflow:hidden; }
-.mbar i { display:block; height:100%; width:0; border-radius:9px; background:var(--pop); transition:width 1.3s var(--ease); }
+.mbar { height:10px; border-radius:9px; background:rgba(246,241,230,.12); margin-top:5px; overflow:hidden; position:relative; }
+.mbar i { position:absolute; left:0; top:0; display:block; height:100%; width:0; border-radius:9px; transition:width 1.3s var(--ease); }
+.mbar i.plan { background:rgba(255,91,46,.35); }
+.mbar i.eat { background:var(--pop); }
+.macro-key { display:flex; gap:14px; font-size:11px; color:#b9cdbf; }
+.macro-key i { display:inline-block; width:10px; height:10px; border-radius:3px; margin-right:5px; vertical-align:-1px; }
+.k-eat { background:var(--pop); } .k-plan { background:rgba(255,91,46,.35); }
 
 .wrap { max-width:640px; margin:0 auto; padding:0 16px 140px; }
 .meal { background:var(--card); border-radius:26px; margin-top:18px; padding:20px; box-shadow:0 10px 30px rgba(13,59,39,.07); animation:cardIn .6s var(--ease) both; position:relative; overflow:hidden; }

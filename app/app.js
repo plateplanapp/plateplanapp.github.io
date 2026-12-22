@@ -224,8 +224,9 @@
           <div>
             <h1>${goal[1]} ${esc(goal[2])}<br><em>${fmtDay(selected, { weekday: "long" })}</em></h1>
             <div class="macros">
-              ${macroBar("Protein", plan.totals.protein, t.protein, "g", animate)}
-              ${macroBar("Eaten so far", eaten.cal, t.cal, " cal", animate)}
+              ${macroBar("Calories eaten", eaten.cal, plan.totals.cal, t.cal, " cal", animate)}
+              ${macroBar("Protein eaten", eaten.protein, plan.totals.protein, t.protein, "g", animate)}
+              <div class="macro-key"><span><i class="k-eat"></i>Eaten</span><span><i class="k-plan"></i>Planned for today</span></div>
             </div>
           </div>
         </div>
@@ -244,9 +245,11 @@
     }));
   }
 
-  function macroBar(label, v, max, unit, animate) {
-    const w = Math.min(100, (v / Math.max(max, 1)) * 100) + "%";
-    return `<div class="macro"><div class="row"><span>${label}</span><span><b>${r0(v)}</b> / ${r0(max)}${unit}</span></div><div class="mbar"><i data-w="${w}" style="width:${animate ? 0 : w}"></i></div></div>`;
+  function macroBar(label, eatenV, planV, max, unit, animate) {
+    const pct = (v) => Math.min(100, (v / Math.max(max, 1)) * 100) + "%";
+    const we = pct(eatenV), wp = pct(planV);
+    return `<div class="macro"><div class="row"><span>${label}</span><span><b>${r0(eatenV)}</b> / ${r0(max)}${unit}</span></div>
+      <div class="mbar"><i class="plan" data-w="${wp}" style="width:${animate ? 0 : wp}"></i><i class="eat" data-w="${we}" style="width:${animate ? 0 : we}"></i></div></div>`;
   }
   function countUp(el) {
     if (!el) return; const to = +el.dataset.count, t0 = performance.now();
