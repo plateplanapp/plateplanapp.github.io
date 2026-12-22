@@ -125,7 +125,7 @@
 
   /* 8. Join */
   .join { text-align:center; }
-  .form-card { background:#fff; color:var(--ink); border-radius:24px; padding:24px; width:min(560px, 100%); margin-top:32px; text-align:left; }
+  .big-try { margin-top:34px; font-size:22px; padding:22px 38px; }
   .note { font-size:14px; margin-top:12px; color:#b9cdbf; }
   .note a { color:var(--lime); }
   footer { background:var(--green); color:#8fa99a; font-size:13px; text-align:center; padding:0 22px 40px; }
@@ -146,7 +146,7 @@
 <div class="progress" aria-hidden="true"></div>
 <nav class="top">
   <a class="logo" href="#top">Plate<span>Plan</span></a>
-  <span class="top-links"><a class="mini try-mini" href="app/">Try it</a><a class="mini" href="#join">Join waitlist</a></span>
+  <span class="top-links"><a class="mini try-mini" href="app/">Try the beta</a></span>
 </nav>
 
 <!-- 1. Hook -->
@@ -161,8 +161,7 @@
     <h1 class="r">Stop guessing at <em>the dining hall.</em></h1>
     <p class="sub r">Your dining hall meals, planned around your goals. Every single day.</p>
     <div class="cta-row r">
-      <a class="btn try" href="app/">Try it now, free →</a>
-      <a class="btn ghost-btn" href="#join">Join the waitlist</a>
+      <a class="btn try" href="app/">Try the beta, free →</a>
     </div>
     <p class="try-note r">Beta is live. Over break it runs on real menus from December.</p>
   </div>
@@ -267,17 +266,13 @@
   </div>
 </section>
 
-<!-- 8. Join -->
+<!-- 8. Try it -->
 <section class="screen dark join" id="join">
   <div class="inner">
-    <p class="kicker r">Launching spring semester</p>
-    <h2 class="r">Be first in line.</h2>
-    <p class="sub r">Free for early signups. Takes 20 seconds.</p>
-    <div class="form-card r">
-      <iframe data-tally-src="https://tally.so/embed/jeMdX1?alignLeft=1&hideTitle=1&transparentBackground=1&dynamicHeight=1" loading="lazy" width="100%" height="600" frameborder="0" marginheight="0" marginwidth="0" title="PlatePlan waitlist"></iframe>
-    </div>
-    <p class="note">Form not loading? <a href="https://tally.so/r/jeMdX1">Open it here</a>.</p>
-    <a class="btn try r" href="app/">Or try the beta right now →</a>
+    <p class="kicker r">Free while in beta</p>
+    <h2 class="r">Try it tonight.</h2>
+    <p class="sub r">Sign in with Google, pick your school and goal, and get today's plan in under a minute.</p>
+    <a class="btn try big-try r" href="app/">Try the beta →</a>
   </div>
 </section>
 <footer>PlatePlan is an independent student project, not affiliated with any university or dining provider. Nutrition numbers come from published menus and are estimates. The photo scan above is an illustration. <a href="privacy.html" style="color:inherit">Privacy</a></footer>
@@ -364,6 +359,5 @@
   document.querySelectorAll(".r, #goals, #plan, #chat, #phone, #diets").forEach(el => io.observe(el));
 }
 </script>
-<script async src="https://tally.so/widgets/embed.js" onload="Tally.loadEmbeds()"></script>
 </body>
 </html>
