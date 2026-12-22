@@ -286,3 +286,4 @@ button.logo { background:none; border:0; padding:0; cursor:pointer; }
 .set-row.danger b { color:var(--danger); }
 .set-foot { margin-top:20px; font-size:13px; color:var(--muted); text-align:center; }
 .set-foot a { color:inherit; }
+.guest-btn { display:block; color:var(--cream); margin-top:14px; font-weight:700; }
