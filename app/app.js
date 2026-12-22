@@ -205,7 +205,7 @@
     if (d.like) { draft.likes = draft.likes || []; toggle(draft.likes, d.like); renderOb(); return; }
     if (d.allergy) { readBodyFields(); toggle(draft.allergies, d.allergy); renderOb(); return; }
     if (d.hall) { toggle(draft.halls, d.hall); renderOb(); return; }
-    if (d.school) { if (draft.school !== d.school) { draft.school = d.school; draft.halls = defaultHalls(schoolOf(d.school)); } renderOb(); return; }
+    if (d.school) { if (draft.school !== d.school) { draft.school = d.school; draft.halls = defaultHalls(schoolOf(d.school)); } applySchoolColors(d.school); renderOb(); return; }
     if (d.v) { readBodyFields(); draft[b.parentElement.dataset.seg] = d.v; renderOb(); return; }
     if (d.act === "treats") { draft.treats = !draft.treats; renderOb(); return; }
     if (d.act === "back") { readBodyFields(); stepIx = Math.max(-1, stepIx - 1); renderOb(); return; }
@@ -275,10 +275,11 @@
     renderToday(true);
   }
 
-  function saveDay() { store.set("day:" + selected, dayState); }
+  function saveDay() { store.set("day:" + selected, dayState); trackHabits(); }
 
   // ---------------- Today ----------------
   function renderToday(animate) {
+    applySchoolColors(profile.school);
     plan = Planner.planDay(day, P(), dayState);
     const t = plan.targets, today = todayISO();
     let eaten = { cal: 0, protein: 0 };
@@ -294,6 +295,7 @@
       <header class="top"><button class="logo" data-top aria-label="PlatePlan, back to top">Plate<span>Plan</span></button>
         <div class="top-btns">${acctBtn()}<button class="icon-btn" data-act="settings" aria-label="Settings">⚙︎</button></div></header>
       <section class="hero">
+        ${habitStrip()}
         <div class="days" role="tablist">${days.map((d) => `<button class="day ${d === selected ? "on" : ""}" data-day="${d}" role="tab" aria-selected="${d === selected}">${fmtDay(d, { weekday: "short" })}<small>${fmtDay(d, { month: "short", day: "numeric" })}</small></button>`).join("")}</div>
         <div class="pstyles" role="radiogroup" aria-label="Plan style">${PLAN_STYLES.map(([k, t]) => `<button class="pstyle ${(profile.planStyle || "balanced") === k ? "on" : ""}" data-pstyle="${k}" role="radio" aria-checked="${(profile.planStyle || "balanced") === k}">${t}</button>`).join("")}</div>
         ${isDemo ? `<div class="demo-note">${esc(school().short)} dining halls are closed right now, so this is a real menu from ${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}. Fresh menus start when classes do.</div>` : ""}
@@ -316,6 +318,7 @@
         </div>
       </section>
       <main class="wrap">
+        ${nudgeCard()}
         ${plan.meals.map(mealCard).join("")}
         ${plan.extras.length ? `<section class="extras"><h3>Other food today</h3><ul class="items">${plan.extras.map((x, i) => `<li class="it"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.note || "Logged by you")}</small></span><span class="num"><b>${r0(x.cal)} cal</b>${r0(x.protein)}g protein</span><button class="swap" data-rmextra="${i}" aria-label="Remove">✕</button></li>`).join("")}</ul></section>` : ""}
         <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:28px">Nutrition comes from ${esc(school().name)}'s posted dining menu. Always double-check allergens with dining staff.</p>
@@ -372,6 +375,7 @@
     const d = b.dataset;
     if (d.day) { selected = d.day; loadAndShow(d.day); window.scrollTo({ top: 0 }); return; }
     if (d.act === "settings") { openSettings(); return; }
+    if (d.act === "progress") { openProgress(); return; }
     if (d.act === "school") { startOnboarding(true); return; }
     if (d.act === "account") { openAccount(); return; }
     if (d.act === "targets") { openTargets(); return; }
@@ -767,12 +771,140 @@
   }
   Acct.on((s) => { if (s === "signedout") { toast("Please sign in again."); startApp(); } });
 
+  // ---------------- School colors ----------------
+  // Each school gets its own colors once you pick it (no logos, just the palette).
+  const SCHOOL_COLORS = {
+    brandeis: { green: "#0b2550", green2: "#163a75", green3: "#1f4d94", lime: "#8ec5ff", pop: "#ff7a3d" },
+    mit: { green: "#2b0c12", green2: "#4a1520", green3: "#6b1d2b", lime: "#ff8fa0", pop: "#d6283f" },
+    tufts: { green: "#0f2846", green2: "#1b3e6b", green3: "#27548f", lime: "#8fd0ff", pop: "#a8693f" },
+    "cu-boulder": { green: "#141414", green2: "#252525", green3: "#343434", lime: "#cfb87c", pop: "#e2633b" },
+  };
+  function applySchoolColors(id) {
+    const c = SCHOOL_COLORS[id], r = document.documentElement.style;
+    const keys = { green: "--green", green2: "--green-2", green3: "--green-3", lime: "--lime", pop: "--pop" };
+    for (const [k, v] of Object.entries(keys)) c ? r.setProperty(v, c[k]) : r.removeProperty(v);
+    const m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = c ? c.green : "#0d3b27";
+  }
+
+  // ---------------- Habits: streaks, goal days, levels, badges ----------------
+  // Everything is counted by the real date you logged on, so it works on demo menus too.
+  const BADGES = [
+    ["first", "🍽️", "First bite", "Log your first meal", (h) => h.meals >= 1],
+    ["full", "🗓️", "Full day", "Log 3 meals in one day", (h) => h.bestDay >= 3],
+    ["s3", "🔥", "On fire", "3-day streak", (h) => h.best >= 3],
+    ["s7", "⚡", "Unstoppable", "7-day streak", (h) => h.best >= 7],
+    ["s30", "👑", "Legend", "30-day streak", (h) => h.best >= 30],
+    ["g1", "🎯", "Bullseye", "Hit your goal for a day", (h) => h.goals >= 1],
+    ["g10", "🏅", "Locked in", "10 goal days", (h) => h.goals >= 10],
+    ["p5", "💪", "Protein pro", "Hit protein 5 days", (h) => h.proDays >= 5],
+    ["v10", "🥦", "Veggie fan", "Eat 10 veggie sides", (h) => h.veg >= 10],
+    ["v50", "🌿", "Garden mode", "Eat 50 veggie sides", (h) => h.veg >= 50],
+    ["t10", "🧭", "Explorer", "Try 10 different dishes", (h) => h.tried >= 10],
+    ["t40", "🌎", "Food critic", "Try 40 different dishes", (h) => h.tried >= 40],
+    ["chef", "🍳", "Chef", "Build your own meal", (h) => h.built >= 1],
+  ];
+  function loadHabits() { const h = store.get("habits", null) || {}; h.days = h.days || {}; h.tried = h.tried || []; h.built = h.built || []; h.badges = h.badges || []; return h; }
+  function daySummary(ds) {
+    const items = [], t = Planner.calcTargets(profile || {});
+    let meals = 0, built = [];
+    for (const [n, l] of Object.entries(ds.locked || {})) if (l.eaten || l.outside) { meals++; items.push(...l.items); if (l.built && l.eaten) built.push(n); }
+    items.push(...(ds.extras || []));
+    const tot = Planner.totals(items);
+    return { m: meals, cal: tot.cal, pro: tot.protein, v: items.filter(Planner.isVeg).length, names: items.map((i) => Planner.norm(i.name)), built,
+      g: meals >= 2 && tot.cal >= t.cal * 0.88 && tot.cal <= t.cal * 1.12 && tot.protein >= t.protein * 0.9, p: tot.protein >= t.protein };
+  }
+  function addDays(iso, n) { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+  function habitStats(h) {
+    h = h || loadHabits();
+    const today = todayISO(), logged = (d) => h.days[d] && h.days[d].m > 0;
+    let streak = 0, d = logged(today) ? today : addDays(today, -1);
+    while (logged(d)) { streak++; d = addDays(d, -1); }
+    let best = 0, run = 0, prev = null;
+    for (const k of Object.keys(h.days).sort()) { if (!logged(k)) continue; run = prev && addDays(prev, 1) === k ? run + 1 : 1; best = Math.max(best, run); prev = k; }
+    const vals = Object.values(h.days);
+    const st = { streak, best: Math.max(best, streak), todayLogged: logged(today), meals: vals.reduce((a, x) => a + (x.m || 0), 0), goals: vals.filter((x) => x.g).length,
+      proDays: vals.filter((x) => x.p).length, veg: vals.reduce((a, x) => a + (x.v || 0), 0), bestDay: Math.max(0, ...vals.map((x) => x.m || 0)), tried: h.tried.length, built: h.built.length };
+    st.xp = st.meals * 10 + st.goals * 25 + st.veg * 5 + st.tried * 2 + h.badges.length * 15;
+    st.level = Math.floor(Math.sqrt(st.xp / 40)) + 1;
+    const lo = 40 * (st.level - 1) ** 2, hi = 40 * st.level ** 2;
+    st.lvlPct = Math.round(((st.xp - lo) / (hi - lo)) * 100);
+    st.toNext = hi - st.xp;
+    return st;
+  }
+  // Called whenever the day's log changes: update today's record, then celebrate anything new.
+  function trackHabits() {
+    if (!dayState || !profile) return;
+    const h = loadHabits(), today = todayISO(), s = daySummary(dayState), before = habitStats(h), old = h.days[today] || {};
+    h.days[today] = { m: Math.max(old.m || 0, s.m), v: Math.max(old.v || 0, s.v), g: !!(old.g || s.g), p: !!(old.p || s.p) };
+    for (const n of s.names) if (!h.tried.includes(n)) h.tried.push(n);
+    for (const b of s.built) { const k = selected + ":" + b; if (!h.built.includes(k)) h.built.push(k); }
+    let st = habitStats(h);
+    const fresh = BADGES.filter((b) => !h.badges.includes(b[0]) && b[4](st));
+    fresh.forEach((b) => h.badges.push(b[0]));
+    store.set("habits", h);
+    st = habitStats(h);
+    const gained = st.xp - before.xp;
+    setTimeout(() => {
+      if (gained > 0) xpPop("+" + gained + " XP");
+      const queue = [];
+      if (h.days[today].g && !old.g) queue.push(["🎯", "Goal <em>hit!</em>", "You landed your calories and protein today. That's how it's done."]);
+      else if (st.streak > before.streak && st.streak > 1) queue.push(["🔥", `${st.streak}-day <em>streak!</em>`, "You're building a real habit. Come back tomorrow to keep it going."]);
+      else if (st.level > before.level) queue.push(["⬆️", `Level <em>${st.level}</em>`, "Every meal you log gets you closer to the next level."]);
+      fresh.forEach((b) => queue.push([b[1], `New badge: <em>${b[2]}</em>`, b[3] + "."]));
+      celebrate.queue = (celebrate.queue || []).concat(queue);
+      if (!document.querySelector(".celebrate")) nextCelebration();
+    }, 350);
+  }
+  function xpPop(text) {
+    const el = document.createElement("div"); el.className = "xp-pop"; el.textContent = text;
+    const a = app.querySelector(".hchip.lvl") || app.querySelector(".hero"); const r = a ? a.getBoundingClientRect() : { left: 20, top: 80 };
+    el.style.left = r.left + "px"; el.style.top = r.top + "px"; document.body.appendChild(el); setTimeout(() => el.remove(), 1200);
+  }
+  function nextCelebration() { const c = (celebrate.queue || []).shift(); if (c) celebrate(...c); }
+  // One celebration at a time; closing it shows the next one.
+  function celebrate(big, title, text) {
+    const old = document.querySelector(".celebrate"); if (old) old.remove();
+    const el = document.createElement("div"); el.className = "celebrate";
+    el.innerHTML = `<div class="card" role="dialog" aria-live="assertive"><span class="big">${big}</span><h2>${title}</h2><p>${text}</p><button class="btn">Let's go</button></div>`;
+    el.onclick = (e) => { if (e.target === el || e.target.closest(".btn")) { el.remove(); setTimeout(nextCelebration, 250); } };
+    document.body.appendChild(el);
+    for (let i = 0; i < 3; i++) setTimeout(() => burst(innerWidth / 2 + (i - 1) * 90, innerHeight / 2 - 40), i * 180);
+  }
+  function habitStrip() {
+    const st = habitStats();
+    return `<div class="habit-strip">
+      <button class="hchip fire ${st.streak >= 3 ? "hot" : ""}" data-act="progress" aria-label="${st.streak}-day streak">🔥 ${st.streak} day${st.streak === 1 ? "" : "s"}</button>
+      <button class="hchip lvl" data-act="progress" aria-label="Level ${st.level}">Lv ${st.level} <span class="lvl-bar"><i style="width:${st.lvlPct}%"></i></span></button>
+      <button class="hchip" data-act="progress" aria-label="Badges">🏆 ${loadHabits().badges.length}/${BADGES.length}</button></div>`;
+  }
+  function nudgeCard() {
+    const st = habitStats();
+    if (st.todayLogged) return "";
+    const [em, b, sm] = st.streak > 0 ? ["🔥", `Keep your ${st.streak}-day streak alive`, "Tap “I ate this” after your next meal to count today."]
+      : ["✨", "Start a streak today", "Tap “I ate this” after each meal. Hit your goal to earn badges and level up."];
+    return `<div class="nudge"><span class="em">${em}</span><span><b>${b}</b><small>${sm}</small></span></div>`;
+  }
+  function openProgress() {
+    const h = loadHabits(), st = habitStats(h), today = todayISO();
+    const week = [];
+    for (let i = 6; i >= 0; i--) { const d = addDays(today, -i), r = h.days[d]; week.push(`<div>${fmtDay(d, { weekday: "narrow" })}<i class="${r && r.g ? "goal" : r && r.m ? "on" : ""} ${d === today ? "today" : ""}">${r && r.g ? "🎯" : r && r.m ? "🔥" : ""}</i></div>`); }
+    openSheet(`<h2>Your progress</h2>
+      <p class="hint">${st.streak ? `🔥 ${st.streak}-day streak. Best ever: ${st.best} days.` : "Log a meal today to start a streak."}</p>
+      <div class="week">${week.join("")}</div>
+      <div class="stats3"><div><b>${st.meals}</b><small>meals logged</small></div><div><b>${st.goals}</b><small>goal days</small></div><div><b>${st.tried}</b><small>dishes tried</small></div></div>
+      <div class="lvl-big"><b>Level ${st.level}</b> · ${st.xp} XP<small style="float:right;color:var(--muted)">${st.toNext} XP to level ${st.level + 1}</small><span class="lvl-bar"><i style="width:${st.lvlPct}%"></i></span></div>
+      <div class="set-sec">Badges · ${h.badges.length} of ${BADGES.length}</div>
+      <div class="badges">${BADGES.map((b, i) => `<div class="bdg ${h.badges.includes(b[0]) ? "" : "locked"}" style="animation-delay:${i * 0.03}s"><span class="em">${b[1]}</span><b>${b[2]}</b><small>${b[3]}</small></div>`).join("")}</div>
+      <p class="hint" style="margin-top:16px">Earn XP for logging meals (+10), eating veggies (+5), trying new dishes (+2) and hitting your goal (+25).</p>`);
+  }
+
   // ---------------- Settings + theme ----------------
   const darkMQ = matchMedia("(prefers-color-scheme: dark)");
   function applyTheme() {
     const t = store.get("theme", "auto");
     const dark = t === "dark" || (t === "auto" && darkMQ.matches);
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    applySchoolColors(profile && profile.school);
   }
   darkMQ.addEventListener && darkMQ.addEventListener("change", applyTheme);
 
