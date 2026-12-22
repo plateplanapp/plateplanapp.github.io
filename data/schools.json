@@ -1,0 +1,57 @@
+[
+ {
+  "id": "brandeis",
+  "name": "Brandeis University",
+  "short": "Brandeis",
+  "area": "Waltham, MA",
+  "halls": [
+   {
+    "slug": "lower-usdan",
+    "name": "Usdan"
+   },
+   {
+    "slug": "the-farm-table-at-sherman-2",
+    "name": "Sherman"
+   },
+   {
+    "slug": "the-farm-table-at-sherman",
+    "name": "Kosher Table",
+    "kosher": true
+   }
+  ],
+  "days": 3
+ },
+ {
+  "id": "mit",
+  "name": "MIT",
+  "short": "MIT",
+  "area": "Cambridge, MA",
+  "halls": [
+   {
+    "slug": "the-howard-dining-hall-at-maseeh",
+    "name": "Maseeh"
+   },
+   {
+    "slug": "baker",
+    "name": "Baker"
+   },
+   {
+    "slug": "mccormick",
+    "name": "McCormick"
+   },
+   {
+    "slug": "new-vassar",
+    "name": "New Vassar"
+   },
+   {
+    "slug": "next",
+    "name": "Next House"
+   },
+   {
+    "slug": "simmons",
+    "name": "Simmons"
+   }
+  ],
+  "days": 2
+ }
+]
