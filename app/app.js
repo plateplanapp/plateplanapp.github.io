@@ -363,7 +363,7 @@
     if (m.empty) return `<section class="meal"><div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">Nothing matched your preferences here today.</div></div></div>
       <div class="meal-actions"><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
     const ex = m.exchange && exchangeSpot(m.exchange);
-    const where = m.outside ? `<b>Outside food</b>` : ex ? `<b>🔁 Meal exchange · ${esc(ex.name)}</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
+    const where = m.outside ? `<b>Outside food</b>` : ex ? `<b>🔁 ${esc(exLabel())} · ${esc(ex.name)}</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
     return `<section class="meal ${m.eaten || m.outside ? "eaten" : ""}" data-meal="${m.name}">
       <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${m.built ? `<span class="built">${esc(m.built)}</span> · ` : ""}${where}</div></div>
         <span class="pill">${m.totals.cal} cal · ${m.totals.protein}g</span></div>
@@ -371,21 +371,23 @@
       <ul class="items">${m.items.map((it, i) => `<li class="it" style="animation-delay:${0.1 + i * 0.05}s">
         ${(it.qty || 1) > 1 ? `<span class="qty">${it.qty}×</span>` : ""}
         <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || it.note || "")}${it.station ? " · " + esc(it.station) : ""}</small></span>
-        <span class="num"><b>${r0(it.cal * (it.qty || 1))}</b>${r0(it.protein * (it.qty || 1))}g pro</span>
+        <span class="num">${it.range ? `<b>${it.range[0]}–${it.range[1]}</b>${it.range[2]}–${it.range[3]}g pro` : `<b>${r0(it.cal * (it.qty || 1))}</b>${r0(it.protein * (it.qty || 1))}g pro`}</span>
         ${m.eaten || m.outside || (ex && !ex.slug) ? "" : `<button class="swap" data-swap="${m.name}|${i}">Swap</button>`}</li>`).join("")}</ul>
-      ${ex ? `<p class="ex-tip">${esc(ex.combo)}.${ex.slug ? "" : " Numbers are a rough estimate, so log what you actually got."}<br>💡 ${esc(ex.tip)}</p>` : ""}
+      ${ex ? `<p class="ex-tip">${esc(ex.combo)}.${ex.slug ? "" : " Calories depend on what you pick, so we count the middle of the range. Log what you actually got for exact numbers."}<br>💡 ${esc(ex.tip)}</p>` : ""}
       <div class="meal-actions">
         ${m.outside ? `<button class="mini" data-undo="${m.name}">Undo</button>` :
           m.eaten ? `<button class="mini done" data-eat="${m.name}">✓ Ate it</button>` :
           ex ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">Log what I got</button><button class="mini" data-undo="${m.name}">Back to dining hall</button>` :
           m.snack ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">Ate something else</button>` :
-          `<button class="mini go" data-eat="${m.name}">I ate this</button>${exchanges().length ? `<button class="mini" data-exch="${m.name}">🔁 Meal exchange</button>` : ""}<button class="mini" data-opts="${m.name}">🔀 Other options</button><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 Full menu</button><button class="mini" data-log="${m.name}">Ate something else</button>`}
+          `<button class="mini go" data-eat="${m.name}">I ate this</button>${exchanges().length ? `<button class="mini" data-exch="${m.name}">🔁 ${esc(exLabel())}</button>` : ""}<button class="mini" data-opts="${m.name}">🔀 Other options</button><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 Full menu</button><button class="mini" data-log="${m.name}">Ate something else</button>`}
       </div></section>`;
   }
 
   // ---------------- Meal exchanges ----------------
   const exchanges = () => school().exchanges || [];
   const exchangeSpot = (id) => exchanges().find((x) => x.id === id);
+  const exLabel = () => school().exchangeLabel || "Meal exchange";
+  const rangeTxt = (x) => x.range ? `${x.range[0]}–${x.range[1]}` : `~${x.est[0]}`;
   function openExchange(mealName) {
     const m = plan.meals.find((x) => x.name === mealName);
     const target = m.target || m.totals;
@@ -393,10 +395,10 @@
       const live = x.slug && day.locations.some((l) => l.slug === x.slug && l.meals.some((mm) => mm.name === mealName));
       return Object.assign({}, x, { live });
     });
-    openSheet(`<h2>Meal exchange for ${mealName.toLowerCase()}</h2>
-      <p class="hint">Use a swipe at a ${esc(school().short)} cafe instead. PlatePlan plans the rest of your day around it.</p>
+    openSheet(`<h2>${esc(exLabel())} for ${mealName.toLowerCase()}</h2>
+      <p class="hint">${esc(school().exchangeHint || "Use a swipe at a café instead.")} PlatePlan plans the rest of your day around it.</p>
       ${list.map((x, i) => `<button class="opt combo" data-x="${i}" style="animation-delay:${i * 0.04}s"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.combo)}</small></span>
-        <span class="num">${x.live ? "<b>Menu</b>planned" : `<b>~${x.est[0]}</b>${x.est[1]}g pro`}</span></button>`).join("")}`, (e) => {
+        <span class="num">${x.live ? "<b>Menu</b>planned" : `<b>${rangeTxt(x)}</b>cal`}</span></button>`).join("")}`, (e) => {
       const b = e.target.closest("[data-x]"); if (!b) return;
       const x = list[+b.dataset.x];
       if (x.live) {
@@ -404,9 +406,9 @@
         if (r) { dayState.locked[mealName] = { slug: r.slug, place: x.name, exchange: x.id, items: r.items.map(slim) }; }
       }
       if (!dayState.locked[mealName] || dayState.locked[mealName].exchange !== x.id) {
-        dayState.locked[mealName] = { exchange: x.id, place: x.name, items: [{ name: x.name + " meal exchange", cal: x.est[0], protein: x.est[1], note: "Estimate" }] };
+        dayState.locked[mealName] = { exchange: x.id, place: x.name, items: [{ name: x.name, cal: x.est[0], protein: x.est[1], range: x.range, note: x.range ? `Counted as ~${x.est[0]} cal, ${x.est[1]}g protein` : "Estimate" }] };
       }
-      closeSheet(); saveDay(); renderToday(false); toast(`🔁 ${mealName} is a meal exchange at ${x.name}. The rest of your day is rebalanced.`);
+      closeSheet(); saveDay(); renderToday(false); toast(`🔁 ${mealName} is at ${x.name}. The rest of your day is rebalanced.`);
     });
   }
 
@@ -414,7 +416,7 @@
     const m = plan.meals.find((x) => x.name === name);
     dayState.locked[name] = Object.assign({}, dayState.locked[name] || {}, { slug: m.slug, items: m.items.map(slim) }, extra || {});
   }
-  function slim(it) { const o = {}; for (const k of ["id", "name", "serving", "cal", "protein", "carbs", "fat", "qty", "station", "role", "note"]) if (it[k] != null) o[k] = it[k]; return o; }
+  function slim(it) { const o = {}; for (const k of ["id", "name", "serving", "cal", "protein", "carbs", "fat", "qty", "station", "role", "note", "range"]) if (it[k] != null) o[k] = it[k]; return o; }
 
   function onTodayClick(e) {
     const b = e.target.closest("button"); if (!b) return;

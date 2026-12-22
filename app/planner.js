@@ -112,7 +112,7 @@
         const x = Object.assign({}, it, { station: st.name, role: role(it), kind: kind(it, st.name, SNACK_SRC[mealName] ? "Snack" : mealName) });
         pool.push(x);
         if (it.cal < 30 || x.kind === "skip" || x.kind === "ing") continue;
-        if (CONDIMENT.test(it.name) && x.kind !== "fruit") continue;
+        if (CONDIMENT.test(it.name) && x.kind !== "fruit" && !(x.kind === "main" && (it.protein || 0) >= 15)) continue;
         out.push(x);
       }
     }
@@ -145,7 +145,7 @@
   const BAR_STATION = /salad|produce|forage|action|omelet|scramble|create|build|byo|topping|condiment|dressing|sauce|chees|deli|mezze|bowl it up|protein|creations|harvest greens|leafy|bread|bagel|tortilla|milk|beverage|coffee|cereal|ice cream|fruit bar|cold bar/i;
   // Finished dishes that can still sit at a bar station.
   const DISH = /sandwich|wrap|ciabatta|panini|\bsub\b|hoagie|melt|\bclub\b|\bblt\b|quesadilla|burrito|parfait|pizza|soup|chowder|bisque|\bbowl\b|burger|roll-?up/i;
-  const INGREDIENT = /^(diced|sliced|shredded|chopped|cubed|crumbled|grated|minced|raw|shelled) .*$|^(liquid|plain|steamed|cooked|roasted|grilled|baked|marinated|seasoned) (tofu|chicken|turkey|ham|beef|egg|eggs|shrimp|onions?|peppers?|mushrooms?|spinach|tomato(es)?|cheese|corn|beans?)$|^(egg whites?|whole eggs?|cage free eggs.*|liquid eggs?|shelled eggs?|tofu|chicken breast chunk|hard[- ](boiled|cooked) eggs?|bacon bits|.*\bbun|.*tortillas?|(spinach|wheat|whole wheat|white|flour|tomato|tomato basil|sun-?dried tomato|garden) wraps?|.*bread|rice noodles|lomein noodles|.*pasta|penne.*|rotini.*|spaghetti|tortellini|cheese tortellini|.*pho broth)$/i;
+  const INGREDIENT = /^(diced|sliced|shredded|chopped|cubed|crumbled|grated|minced|raw|shelled) .*$|^(liquid|plain|steamed|cooked|roasted|grilled|baked|marinated|seasoned) (tofu|chicken|turkey|ham|beef|egg|eggs|shrimp|onions?|peppers?|mushrooms?|spinach|tomato(es)?|cheese|corn|beans?)$|^(egg whites?|whole eggs?|cage free eggs.*|liquid eggs?|shelled eggs?|tofu|chicken breast chunk|hard[- ](boiled|cooked) eggs?|bacon bits|.*\bbun|.*tortillas?|(spinach|wheat|whole wheat|white|flour|tomato|tomato basil|sun-?dried tomato|garden|gluten free|gluten-free|low carb) wraps?|.*bread|rice noodles|lomein noodles|.*pasta|penne.*|rotini.*|spaghetti|tortellini|cheese tortellini|.*pho broth)$/i;
   const DRINK = /\b(coffee|tea|milk|juice|soda|water|cocoa|lemonade|cider|smoothie|latte|kombucha)\b/i;
   const FRUIT = /\b(fruit|melon|cantaloupe|honeydew|watermelon|berries|blueberries|strawberries|raspberries|apples?|oranges?|banana|pineapple|grapes|kiwi|mango|peach(es)?|pears?|grapefruit|mandarin|clementine)\b/i;
   const SOUP = /\b(soup|chowder|bisque|stew|(?<!sweet )chili(?! (sauce|glaze|lime|garlic|oil|crisp|tofu|chicken|beef|shrimp|glazed))|pho|thukpa|ramen|gumbo|broth)\b/i;
@@ -230,6 +230,7 @@
       if (VEG.test(n) && cal <= 250) return "veg";
       return cal >= 200 ? "bmain" : "skip";
     }
+    if (BMEAT.test(n) && n.split(/\s+/).length <= 3 && cal <= 250) return "skip";
     if (pro >= 15 || (NEEDS_BUN.test(n) && cal >= 60) || (COMPLETE.test(n) && cal >= 120) || (MEAT.test(n) && cal >= 100)) return "main";
     if (GRIDDLE.test(n)) return "skip";
     if (STARCH.test(n) && pro < 15 && !COMPLETE.test(n.replace(/\b(rice|noodles?)\b/i, "")) && !/fried rice|lo ?mein|mac (and|&|n) cheese/i.test(n)) return "starch";

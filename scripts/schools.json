@@ -38,10 +38,16 @@
     "combo": "La Sabrosa burrito or tacos, Lemon & Olive bowl, or Wok This Way bowl, plus a fountain drink",
     "slug": "greens-grains",
     "est": [
-     800,
+     820,
      38
     ],
-    "tip": "A bowl or burrito bowl with chicken or steak, beans or rice, and lots of veggies is the best pick."
+    "tip": "A bowl or burrito bowl with chicken or steak, beans or rice, and lots of veggies is the best pick.",
+    "range": [
+     650,
+     1000,
+     30,
+     45
+    ]
    },
    {
     "id": "louis",
@@ -50,9 +56,15 @@
     "slug": "louis-deli",
     "est": [
      750,
-     35
+     32
     ],
-    "tip": "Turkey or chicken on whole wheat with veggies. Water instead of soda saves about 150 calories."
+    "tip": "Turkey or chicken on whole wheat with veggies. Water instead of soda saves about 150 calories.",
+    "range": [
+     550,
+     950,
+     25,
+     40
+    ]
    },
    {
     "id": "stein",
@@ -62,7 +74,13 @@
      1100,
      40
     ],
-    "tip": "A grilled chicken sandwich is the most balanced pick. Water or diet soda saves about 200 calories."
+    "tip": "A grilled chicken sandwich is the most balanced pick. Water or diet soda saves about 200 calories.",
+    "range": [
+     800,
+     1400,
+     30,
+     50
+    ]
    },
    {
     "id": "hoot",
@@ -72,17 +90,29 @@
      750,
      28
     ],
-    "tip": "A chicken or turkey sandwich, or a salad with protein. Swap the soda for water."
+    "tip": "A chicken or turkey sandwich, or a salad with protein. Swap the soda for water.",
+    "range": [
+     550,
+     950,
+     20,
+     35
+    ]
    },
    {
     "id": "einstein",
     "name": "Einstein Bros Bagels",
     "combo": "A bagel with shmear, or an egg sandwich, plus a medium drink",
     "est": [
-     550,
+     580,
      22
     ],
-    "tip": "An egg white sandwich has the most protein. Plain coffee or tea keeps calories low."
+    "tip": "An egg white sandwich has the most protein. Plain coffee or tea keeps calories low.",
+    "range": [
+     400,
+     750,
+     15,
+     30
+    ]
    },
    {
     "id": "starbucks",
@@ -90,11 +120,19 @@
     "combo": "Any small drink plus any pastry",
     "est": [
      550,
-     8
+     10
     ],
-    "tip": "This one is low on protein, so PlatePlan adds more protein to your other meals."
+    "tip": "This one is low on protein, so PlatePlan adds more protein to your other meals.",
+    "range": [
+     350,
+     750,
+     5,
+     15
+    ]
    }
-  ]
+  ],
+  "exchangeLabel": "Meal exchange",
+  "exchangeHint": "Use a swipe at a Brandeis caf\u00e9 instead. PlatePlan plans the rest of your day around it."
  },
  {
   "id": "mit",
@@ -128,6 +166,106 @@
    {
     "slug": "simmons",
     "name": "Simmons"
+   }
+  ],
+  "exchangeLabel": "Dining Dollars",
+  "exchangeHint": "Spend Dining Dollars at an MIT caf\u00e9 instead of a dining hall. These spots don't post nutrition, so numbers are rough estimates.",
+  "exchanges": [
+   {
+    "id": "argana",
+    "name": "Argana Falafel (Stratton)",
+    "combo": "Falafel or shawarma wraps and plates",
+    "est": [
+     780,
+     32
+    ],
+    "tip": "A chicken shawarma plate with salad instead of fries.",
+    "range": [
+     600,
+     950,
+     25,
+     40
+    ]
+   },
+   {
+    "id": "bibimbox",
+    "name": "BibimBox (Stratton)",
+    "combo": "Korean rice bowls",
+    "est": [
+     720,
+     32
+    ],
+    "tip": "Bulgogi or chicken bowl, easy on the sauce.",
+    "range": [
+     550,
+     900,
+     25,
+     40
+    ]
+   },
+   {
+    "id": "concord",
+    "name": "Concord Market (Stratton)",
+    "combo": "Grab-and-go sandwiches, salads and snacks",
+    "est": [
+     600,
+     25
+    ],
+    "tip": "A chicken salad or turkey sandwich plus fruit.",
+    "range": [
+     400,
+     800,
+     15,
+     35
+    ]
+   },
+   {
+    "id": "dunkin",
+    "name": "Dunkin' (Stratton)",
+    "combo": "Coffee, breakfast sandwiches and donuts",
+    "est": [
+     500,
+     18
+    ],
+    "tip": "An egg white sandwich or wake-up wrap. Skip the donut and sugary drinks.",
+    "range": [
+     300,
+     700,
+     10,
+     25
+    ]
+   },
+   {
+    "id": "100main",
+    "name": "100 Main Marketplace (Sloan)",
+    "combo": "Hot entr\u00e9es, grill and salad bar",
+    "est": [
+     700,
+     30
+    ],
+    "tip": "Grilled protein over greens and grains.",
+    "range": [
+     500,
+     900,
+     20,
+     40
+    ]
+   },
+   {
+    "id": "forbes",
+    "name": "Forbes Family Caf\u00e9 (Stata)",
+    "combo": "Grill, deli, salads and hot entr\u00e9es",
+    "est": [
+     700,
+     30
+    ],
+    "tip": "A deli sandwich on whole wheat or a hot entr\u00e9e with veggies.",
+    "range": [
+     500,
+     900,
+     20,
+     40
+    ]
    }
   ]
  },
@@ -166,6 +304,80 @@
      "Lunch": "lunch",
      "Dinner": "dinner"
     }
+   },
+   {
+    "slug": "hodgdon-food-on-the-run",
+    "name": "Hodgdon",
+    "exchange": true,
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "kindlevan-cafe",
+    "name": "Kindlevan Caf\u00e9",
+    "exchange": true,
+    "menus": {
+     "Breakfast": "daily",
+     "Lunch": "daily",
+     "Dinner": "daily"
+    }
+   }
+  ],
+  "exchangeLabel": "Swipe at a caf\u00e9",
+  "exchangeHint": "Use a meal swipe's cash value at a Tufts caf\u00e9 instead (about $9 at breakfast, $16 at lunch, $17 at dinner).",
+  "exchanges": [
+   {
+    "id": "hodgdon",
+    "name": "Hodgdon Food-on-the-Run",
+    "combo": "Grab-and-go meals, burritos, bowls and sandwiches, up to your swipe's value",
+    "slug": "hodgdon-food-on-the-run",
+    "est": [
+     750,
+     35
+    ],
+    "tip": "A burrito bowl or grain bowl with chicken and extra veggies beats a quesadilla.",
+    "range": [
+     550,
+     950,
+     25,
+     45
+    ]
+   },
+   {
+    "id": "kindlevan",
+    "name": "Kindlevan Caf\u00e9",
+    "combo": "Sandwiches, salads, coffee and pastries, up to your swipe's value",
+    "slug": "kindlevan-cafe",
+    "est": [
+     600,
+     25
+    ],
+    "tip": "Pair a sandwich or yogurt parfait with a latte instead of a pastry.",
+    "range": [
+     400,
+     800,
+     15,
+     35
+    ]
+   },
+   {
+    "id": "commons",
+    "name": "Commons Late Night",
+    "combo": "Late-night grill and deli on Friday and Saturday nights, up to your swipe's value",
+    "est": [
+     900,
+     35
+    ],
+    "tip": "A grilled chicken or deli sandwich is the best late-night pick. Skip the fries if you've hit your calories.",
+    "range": [
+     700,
+     1100,
+     25,
+     45
+    ]
    }
   ]
  },
@@ -254,6 +466,144 @@
      "Lunch": "sewall-s-lunch",
      "Dinner": "executive-chefs-placesewall-diningall-day"
     }
+   },
+   {
+    "slug": "alferd-packer-grill",
+    "name": "Alferd Packer Grill",
+    "exchange": true,
+    "menus": {
+     "Breakfast": [
+      "apg_breakfast|Breakfast"
+     ],
+     "Lunch": [
+      "slumgullion|Grill",
+      "apg_tabor|Tabor",
+      "als-greens|Greens",
+      "als-lodge|Lodge"
+     ],
+     "Dinner": [
+      "slumgullion|Grill",
+      "apg_tabor|Tabor",
+      "als-greens|Greens",
+      "als-lodge|Lodge"
+     ]
+    }
+   },
+   {
+    "slug": "libby",
+    "name": "Libby Dining",
+    "exchange": true,
+    "menus": {
+     "Breakfast": "libby-opening-august-16th",
+     "Lunch": "libby-opening-august-16th"
+    }
+   },
+   {
+    "slug": "seec",
+    "name": "SEEC Caf\u00e9",
+    "exchange": true,
+    "menus": {
+     "Breakfast": "seec-student-order-ahead",
+     "Lunch": "seec-student-order-ahead-lunch"
+    }
+   },
+   {
+    "slug": "roaming-ralphie",
+    "name": "Roaming Ralphie",
+    "exchange": true,
+    "menus": {
+     "Breakfast": "roaming-ralphie-all-day",
+     "Lunch": "roaming-ralphie-all-day",
+     "Dinner": "roaming-ralphie-all-day"
+    }
+   }
+  ],
+  "exchangeLabel": "Grab-n-go swipe",
+  "exchangeHint": "Use a meal swipe at a CU Boulder grab-n-go spot instead of a dining center.",
+  "exchanges": [
+   {
+    "id": "apg",
+    "name": "Alferd Packer Grill (UMC)",
+    "combo": "Burgers, chicken sandwiches, Mexican plates and salads, dine in or to go",
+    "slug": "alferd-packer-grill",
+    "est": [
+     850,
+     35
+    ],
+    "tip": "A grilled chicken sandwich or a salad with chicken. Swap the fries for a side salad.",
+    "range": [
+     600,
+     1100,
+     25,
+     45
+    ]
+   },
+   {
+    "id": "libby",
+    "name": "Libby Dining",
+    "combo": "Breakfast and lunch",
+    "slug": "libby",
+    "est": [
+     700,
+     30
+    ],
+    "tip": "Eggs and fruit in the morning, a protein and veggies at lunch.",
+    "range": [
+     500,
+     900,
+     20,
+     40
+    ]
+   },
+   {
+    "id": "seec",
+    "name": "SEEC Caf\u00e9",
+    "combo": "Order-ahead rice and noodle bowls",
+    "slug": "seec",
+    "est": [
+     620,
+     30
+    ],
+    "tip": "Teriyaki or bulgogi bowl. Ask for extra protein.",
+    "range": [
+     450,
+     800,
+     20,
+     40
+    ]
+   },
+   {
+    "id": "ralphie",
+    "name": "Roaming Ralphie",
+    "combo": "Food truck smashburgers, chicken sandwiches and breakfast burritos",
+    "slug": "roaming-ralphie",
+    "est": [
+     680,
+     30
+    ],
+    "tip": "The grilled chicken sandwich is the leanest pick.",
+    "range": [
+     450,
+     900,
+     20,
+     40
+    ]
+   },
+   {
+    "id": "cuotr",
+    "name": "CU on the Run (C4C)",
+    "combo": "Grab-n-go sandwich, salad or wrap with a side and a drink",
+    "est": [
+     680,
+     28
+    ],
+    "tip": "Turkey or chicken wrap with fruit as the side.",
+    "range": [
+     500,
+     850,
+     20,
+     35
+    ]
    }
   ]
  }
