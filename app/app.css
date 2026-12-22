@@ -234,3 +234,6 @@ p { margin:0; }
 .acct-card small { display:block; color:var(--muted); }
 .acct-actions { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-top:20px; }
 .acct-actions .btn.ghost { color:var(--ink); background:transparent; border:2px solid var(--ink); }
+.gate-btn { justify-content:flex-start; margin-top:26px; }
+.gate-note { font-size:14px; opacity:.75; margin-top:16px; max-width:340px; }
+.gate-note a { color:var(--lime); }

@@ -92,7 +92,7 @@
       body = `<div class="step"><div class="kicker">PLATEPLAN · BRANDEIS</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
         <p class="sub">Answer four quick questions. We'll read every dish at Usdan and Sherman and build your day around your goal.</p>
-        ${Acct.enabled() && !Acct.user() ? `<button class="link-btn" data-act="account">Already use PlatePlan? Sign in →</button>` : ""}</div>`;
+</div>`;
     } else if (s === "goal") {
       canNext = !!draft.goal;
       body = `<div class="step"><div class="kicker">1 OF 4</div><h1>What's the <em>goal?</em></h1>
@@ -569,6 +569,28 @@
     const pic = u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : esc((u.name || u.email || "?")[0].toUpperCase());
     return `<button class="icon-btn acct-pic" data-act="account" aria-label="My account">${pic}</button>`;
   }
+  // Everyone signs in first. Google sign-in also creates the account for new people.
+  const needsSignIn = () => Acct.enabled() && !Acct.user();
+  function renderGate() {
+    closeSheet();
+    app.innerHTML = `<section class="ob gate">${floatWords()}
+      <div class="ob-top"><a class="logo" href="../">Plate<span>Plan</span></a></div>
+      <div class="ob-body"><div class="step"><div class="kicker">PLATEPLAN · BRANDEIS</div>
+        <h1>Today's menu,<br><em>planned for you.</em></h1>
+        <p class="sub">Sign in or create your free account to get started. Your goals, tastes and plans stay saved on every device.</p>
+        <div id="gate-btn" class="gbtn gate-btn"></div>
+        <p class="gate-note">New here? Continuing with Google creates your account. We only see your name and email. <a href="../privacy.html" target="_blank">Privacy</a></p></div></div></section>`;
+    Acct.button($("#gate-btn"), (fresh) => {
+      reloadFromStorage();
+      if (!profile) { startOnboarding(false); toast("You're in! Let's set up your plan."); }
+      else { selected = null; loadAndShow(); toast(fresh ? "Welcome back! Your plan is loaded." : "Signed in. Your plan is saved."); }
+    });
+  }
+  function startApp() {
+    if (needsSignIn()) return renderGate();
+    if (profile) loadAndShow(); else startOnboarding(false);
+  }
+
   // Reload everything from storage (after signing in or syncing from another device).
   function reloadFromStorage() {
     profile = store.get("profile", null);
@@ -597,19 +619,19 @@
       <div class="acct-actions"><button class="btn ghost" data-a="out">Sign out</button>
       <button class="link-btn danger" data-a="del">Delete my saved data</button></div>`, async (e) => {
       const b = e.target.closest("[data-a]"); if (!b) return;
-      if (b.dataset.a === "out") { await Acct.signOut(); closeSheet(); toast("Signed out. Your plan stays on this device."); if (profile && !app.querySelector(".ob")) renderToday(false); }
+      if (b.dataset.a === "out") { await Acct.signOut(); closeSheet(); toast("Signed out."); startApp(); }
       if (b.dataset.a === "del") {
         if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.textContent = "Tap again to delete for good"; return; }
-        try { await Acct.deleteAccount(); closeSheet(); toast("Deleted. Your plan stays on this device only."); if (profile && !app.querySelector(".ob")) renderToday(false); }
+        try { await Acct.deleteAccount(); closeSheet(); toast("Your saved data is deleted."); startApp(); }
         catch (err) { toast("Couldn't delete right now. Try again."); }
       }
     });
   }
-  Acct.on((s) => { if (s === "signedout" && profile && !app.querySelector(".ob")) renderToday(false); });
+  Acct.on((s) => { if (s === "signedout") { toast("Please sign in again."); startApp(); } });
 
   // ---------------- Boot ----------------
   app.addEventListener("click", (e) => (profile && !app.querySelector(".ob") ? onTodayClick(e) : onObClick(e)));
-  if (profile) loadAndShow(); else startOnboarding(false);
+  startApp();
   // Signed in? Grab anything newer saved from another device.
   Acct.pull().then((changed) => { if (changed) { reloadFromStorage(); toast("Synced from your account"); } });
 })();
