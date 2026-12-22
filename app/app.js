@@ -151,7 +151,7 @@
     }
     const last = stepIx === STEPS.length - 1;
     app.innerHTML = `<section class="ob">${floatWords()}
-      <div class="ob-top"><a class="logo" href="../">Plate<span>Plan</span></a>
+      <div class="ob-top"><button class="logo" data-top aria-label="PlatePlan, back to top">Plate<span>Plan</span></button>
       ${stepIx >= 0 ? `<div class="dots">${STEPS.map((_, i) => `<i class="${i <= stepIx ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>
       <div class="ob-body">${body}</div>
       <div class="ob-nav">${stepIx >= 0 ? `<button class="btn ghost" data-act="back" aria-label="Back">←</button>` : ""}
@@ -251,7 +251,7 @@
       const sc = school();
       app.innerHTML = `<section class="building"><div><h2>${esc(sc.short)} menus are coming soon</h2>
         <p>We're hooking up ${esc(sc.name)}'s dining menus. Check back soon, or pick another school.</p>
-        <button class="btn" data-act="settings" style="margin-top:22px">Change school</button></div></section>`;
+        <button class="btn" data-act="school" style="margin-top:22px">Change school</button></div></section>`;
       return;
     }
     const today = todayISO();
@@ -277,8 +277,8 @@
     const days = index.dates.slice(-7);
 
     app.innerHTML = `
-      <header class="top"><a class="logo" href="../">Plate<span>Plan</span></a>
-        <div class="top-btns">${acctBtn()}<button class="icon-btn" data-act="settings" aria-label="Edit my preferences">⚙︎</button></div></header>
+      <header class="top"><button class="logo" data-top aria-label="PlatePlan, back to top">Plate<span>Plan</span></button>
+        <div class="top-btns">${acctBtn()}<button class="icon-btn" data-act="settings" aria-label="Settings">⚙︎</button></div></header>
       <section class="hero">
         <div class="days" role="tablist">${days.map((d) => `<button class="day ${d === selected ? "on" : ""}" data-day="${d}" role="tab" aria-selected="${d === selected}">${fmtDay(d, { weekday: "short" })}<small>${fmtDay(d, { month: "short", day: "numeric" })}</small></button>`).join("")}</div>
         <div class="pstyles" role="radiogroup" aria-label="Plan style">${PLAN_STYLES.map(([k, t]) => `<button class="pstyle ${(profile.planStyle || "balanced") === k ? "on" : ""}" data-pstyle="${k}" role="radio" aria-checked="${(profile.planStyle || "balanced") === k}">${t}</button>`).join("")}</div>
@@ -357,7 +357,8 @@
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
     if (d.day) { selected = d.day; loadAndShow(d.day); window.scrollTo({ top: 0 }); return; }
-    if (d.act === "settings") { startOnboarding(true); return; }
+    if (d.act === "settings") { openSettings(); return; }
+    if (d.act === "school") { startOnboarding(true); return; }
     if (d.act === "account") { openAccount(); return; }
     if (d.act === "targets") { openTargets(); return; }
     if (d.pstyle) { profile.planStyle = d.pstyle; store.set("profile", profile); renderToday(false); toast("Plan rebuilt: " + PLAN_STYLES.find((x) => x[0] === d.pstyle)[1]); return; }
@@ -687,7 +688,7 @@
   function renderGate() {
     closeSheet();
     app.innerHTML = `<section class="ob gate">${floatWords()}
-      <div class="ob-top"><a class="logo" href="../">Plate<span>Plan</span></a></div>
+      <div class="ob-top"><button class="logo" data-top aria-label="PlatePlan, back to top">Plate<span>Plan</span></button></div>
       <div class="ob-body"><div class="step"><div class="kicker">PLATEPLAN · FOR COLLEGE STUDENTS</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
         <p class="sub">Sign in or create your free account to get started. Your goals, tastes and plans stay saved on every device.</p>
@@ -709,6 +710,7 @@
   function reloadFromStorage() {
     profile = store.get("profile", null);
     learn = store.get("learn", { scores: {}, hidden: [] });
+    applyTheme();
     if (!profile) return;
     if (app.querySelector(".ob")) { selected = null; loadAndShow(); return; }
     if (selected) { dayState = store.get("day:" + selected, { seed: 0, locked: {}, extras: [] }); renderToday(false); }
@@ -743,8 +745,57 @@
   }
   Acct.on((s) => { if (s === "signedout") { toast("Please sign in again."); startApp(); } });
 
+  // ---------------- Settings + theme ----------------
+  const darkMQ = matchMedia("(prefers-color-scheme: dark)");
+  function applyTheme() {
+    const t = store.get("theme", "auto");
+    const dark = t === "dark" || (t === "auto" && darkMQ.matches);
+    document.documentElement.dataset.theme = dark ? "dark" : "light";
+  }
+  darkMQ.addEventListener && darkMQ.addEventListener("change", applyTheme);
+
+  function openSettings() {
+    const t = store.get("theme", "auto");
+    const sc = school();
+    const row = (a, em, b, small, cls) => `<button class="set-row ${cls || ""}" data-s="${a}"><span class="em">${em}</span><span><b>${b}</b><small>${small}</small></span></button>`;
+    const u = Acct.user();
+    openSheet(`<h2>Settings</h2>
+      <div class="set-sec">Appearance</div>
+      <div class="theme-pick" role="radiogroup" aria-label="Appearance">${[["light", "Light"], ["dark", "Dark"], ["auto", "Match device"]].map(([k, l]) =>
+        `<button data-th="${k}" class="${t === k ? "on" : ""}" role="radio" aria-checked="${t === k}"><i class="sw ${k}"></i>${l}</button>`).join("")}</div>
+      <div class="set-sec">Your plan</div>
+      <div class="set-list">
+        ${row("targets", "🎯", "Calorie and protein goals", `${plan.targets.cal} cal · ${plan.targets.protein}g protein`)}
+        ${row("prefs", "✏️", "Goal, diet and dining halls", "Change your answers from setup")}
+        ${row("school", "🏫", "School", esc(sc.name))}
+        ${row("learned", "🧠", "Reset what PlatePlan learned", learn.hidden.length ? `${learn.hidden.length} hidden dish${learn.hidden.length === 1 ? "" : "es"}, plus your likes` : "Your likes and skips so far", "danger")}
+      </div>
+      ${Acct.enabled() ? `<div class="set-sec">Account</div><div class="set-list">${row("account", "👤", u ? esc(u.name || "Your account") : "Sign in", u ? esc(u.email) : "Save your plan on every device")}</div>` : ""}
+      <p class="set-foot">PlatePlan beta · <a href="../privacy.html" target="_blank">Privacy</a> · <a href="../" target="_blank">About</a></p>`, (e) => {
+      const th = e.target.closest("[data-th]");
+      if (th) {
+        store.set("theme", th.dataset.th); applyTheme();
+        document.querySelectorAll("#sheet .theme-pick button").forEach((b) => { const on = b === th; b.classList.toggle("on", on); b.setAttribute("aria-checked", on); });
+        return;
+      }
+      const b = e.target.closest("[data-s]"); if (!b) return;
+      const a = b.dataset.s;
+      if (a === "targets") { openTargets(); return; }
+      if (a === "prefs") { closeSheet(); startOnboarding(true); stepIx = 1; renderOb(); return; }
+      if (a === "school") { closeSheet(); startOnboarding(true); return; }
+      if (a === "account") { openAccount(); return; }
+      if (a === "learned") {
+        if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.querySelector("small").textContent = "Tap again to reset. This can't be undone."; return; }
+        learn = { scores: {}, hidden: [] }; saveLearn(); closeSheet(); renderToday(false); toast("Fresh start. PlatePlan will learn your tastes again.");
+      }
+    });
+  }
+
   // ---------------- Boot ----------------
+  // The logo takes you back to the top of the page.
+  app.addEventListener("click", (e) => { if (e.target.closest("[data-top]")) { e.stopImmediatePropagation(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, true);
   app.addEventListener("click", (e) => (profile && !app.querySelector(".ob") ? onTodayClick(e) : onObClick(e)));
+  applyTheme();
   startApp();
   // Signed in? Grab anything newer saved from another device.
   Acct.pull().then((changed) => { if (changed) { reloadFromStorage(); toast("Synced from your account"); } });
