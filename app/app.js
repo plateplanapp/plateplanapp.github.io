@@ -582,7 +582,7 @@
     if (!u) {
       openSheet(`<h2>Save your PlatePlan</h2>
         <p class="hint">Sign in to keep your goals, tastes and meal plans on every device. Your phone and laptop stay in sync.</p>
-        <ul class="acct-perks"><li>📱 Same plan on your phone and laptop</li><li>🧠 It keeps learning what you like</li><li>🔒 We only see your name and email</li></ul>
+        <ul class="acct-perks"><li>📱 Same plan on your phone and laptop</li><li>🧠 It keeps learning what you like</li><li>🔒 We only see your name and email. <a href="../privacy.html" target="_blank">Privacy</a></li></ul>
         <div id="gbtn" class="gbtn"></div>`);
       Acct.button($("#gbtn"), (fresh) => {
         closeSheet();
