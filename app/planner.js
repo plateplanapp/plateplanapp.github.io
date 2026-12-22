@@ -176,6 +176,39 @@
     return best ? { items: best, score: bestS } : null;
   }
 
+  // Build-your-own: make one dish from a bar's ingredients (omelet bar, pasta bar, salad bar...).
+  // Picks 1-2 protein bases, a few add-ins and at most one sauce/topping, closest to the target.
+  const BAR = /omelet|omelette|scramble|build|byo|b\.y\.o|create|make your own|\bbar\b|deli|sandwich|salad|bowl|pasta|global|forage|action|stir ?fry|wok|taco|burrito|grain|yogurt|parfait|pizza|panini|wrap|toppings?/i;
+  function barScore(st) {
+    const n = st.items.filter((i) => i.cal != null).length;
+    return (BAR.test(st.name) ? 10 : 0) + Math.min(n, 12) / 2;
+  }
+  function buildFromStation(items, target, p, seed) {
+    const ok = items.filter((it) => it.cal != null && it.cal <= 900 && allowed(it, p)).map((it) => Object.assign({}, it, { role: role(it) }));
+    const sauces = ok.filter((it) => CONDIMENT.test(it.name));
+    const base = ok.filter((it) => !CONDIMENT.test(it.name) && it.role === "protein");
+    const adds = ok.filter((it) => !CONDIMENT.test(it.name) && it.role !== "protein" && it.role !== "treat");
+    if (!base.length && !adds.length) return null;
+    const rand = rng(hash("build" + (seed || 0) + items.length));
+    const pick = (arr) => arr[Math.floor(rand() * arr.length)];
+    let best = null, bestS = Infinity;
+    for (let n = 0; n < 2000; n++) {
+      const out = [], used = new Set();
+      const add = (it, qty) => { if (it && !used.has(it.id)) { used.add(it.id); out.push(Object.assign({}, it, { qty })); } };
+      const nb = base.length ? 1 + (rand() < 0.35 ? 1 : 0) : 0;
+      for (let k = 0; k < nb; k++) add(pick(base), rand() < 0.35 ? 2 : 1);
+      const veg = ok.filter((x) => isVeg(x) && !used.has(x.id));
+      if (veg.length) add(pick(veg), 1);
+      const na = Math.min(adds.length, 1 + Math.floor(rand() * 3));
+      for (let k = 0; k < na; k++) add(pick(adds), 1);
+      if (sauces.length && rand() < 0.5) add(pick(sauces), 1);
+      if (!out.length) continue;
+      const sc = score(out, target, p) + (out.length < 3 ? 0.5 : 0) + (out.some(isVeg) ? 0 : 0.6);
+      if (sc < bestS) { bestS = sc; best = out; }
+    }
+    return best ? { items: best, totals: totals(best) } : null;
+  }
+
   function mealNames(day) {
     const names = new Set();
     day.locations.forEach((l) => l.meals.forEach((m) => names.add(m.name)));
@@ -207,7 +240,7 @@
         const l = locked[n];
         const loc = l.slug && day.locations.find((x) => x.slug === l.slug);
         const meal = loc && loc.meals.find((m) => m.name === n);
-        meals.push({ name: n, slug: l.slug || null, hall: loc ? loc.name : l.outside ? "Outside food" : "", hours: meal ? meal.hours : "", items: l.items, totals: totals(l.items), locked: true, eaten: !!l.eaten, outside: !!l.outside });
+        meals.push({ name: n, slug: l.slug || null, hall: loc ? loc.name : l.outside ? "Outside food" : "", hours: meal ? meal.hours : "", items: l.items, totals: totals(l.items), locked: true, eaten: !!l.eaten, outside: !!l.outside, built: l.built || null });
         continue;
       }
       const share = MEAL_SHARE[n] / (freeShare || 1);
@@ -261,7 +294,7 @@
       .slice(0, 12);
   }
 
-  const api = { calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
+  const api = { buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Planner = api;
 })(this);
