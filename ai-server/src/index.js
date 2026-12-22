@@ -5,6 +5,63 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+// ---------- Accounts: Sign in with Google, data kept in Cloudflare KV ----------
+const GOOGLE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
+const SESSION_DAYS = 90;
+const MAX_DATA_BYTES = 256_000;
+
+function newToken() {
+  const b = new Uint8Array(32); crypto.getRandomValues(b);
+  return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+
+async function userFromRequest(req, env) {
+  const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get("authorization") || "");
+  if (!m) return null;
+  return env.USERS.get("session:" + m[1]);
+}
+
+async function accounts(req, env, path) {
+  if (!env.USERS || !env.GOOGLE_CLIENT_ID) return [{ error: "Accounts aren't set up yet" }, 503];
+  if (path === "/auth/google" && req.method === "POST") {
+    const body = await req.json().catch(() => ({}));
+    let payload;
+    try {
+      ({ payload } = await jwtVerify(String(body.credential || ""), GOOGLE_JWKS, {
+        issuer: ["https://accounts.google.com", "accounts.google.com"],
+        audience: env.GOOGLE_CLIENT_ID,
+      }));
+    } catch { return [{ error: "Google sign-in didn't verify" }, 401]; }
+    const uid = "g:" + payload.sub;
+    const token = newToken();
+    await env.USERS.put("session:" + token, uid, { expirationTtl: SESSION_DAYS * 86400 });
+    const data = await env.USERS.get("data:" + uid, "json");
+    return [{ token, user: { name: payload.given_name || payload.name || "", email: payload.email || "", picture: payload.picture || "" }, data }, 200];
+  }
+  const uid = await userFromRequest(req, env);
+  if (!uid) return [{ error: "Please sign in again" }, 401];
+  if (path === "/me/data" && req.method === "GET") return [{ data: await env.USERS.get("data:" + uid, "json") }, 200];
+  if (path === "/me/data" && req.method === "PUT") {
+    const text = await req.text();
+    if (text.length > MAX_DATA_BYTES) return [{ error: "Too much data" }, 413];
+    let body; try { body = JSON.parse(text); } catch { return [{ error: "Bad request" }, 400]; }
+    if (!body || typeof body.data !== "object") return [{ error: "Bad request" }, 400];
+    await env.USERS.put("data:" + uid, JSON.stringify(body.data));
+    return [{ ok: true }, 200];
+  }
+  if (path === "/auth/logout" && req.method === "POST") {
+    const t = (req.headers.get("authorization") || "").slice(7);
+    await env.USERS.delete("session:" + t);
+    return [{ ok: true }, 200];
+  }
+  if (path === "/me" && req.method === "DELETE") {
+    await env.USERS.delete("data:" + uid);
+    return [{ ok: true }, 200];
+  }
+  return [{ error: "Not found" }, 404];
+}
 
 const MODEL = "claude-haiku-5-5";
 const MAX_IMAGE_BYTES = 3_500_000; // the app shrinks photos to ~200 KB, this is a safety cap
@@ -47,8 +104,8 @@ function cors(req, env) {
   const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim());
   return {
     "access-control-allow-origin": allowed.includes(origin) ? origin : allowed[0] || "*",
-    "access-control-allow-methods": "POST, OPTIONS",
-    "access-control-allow-headers": "content-type",
+    "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
+    "access-control-allow-headers": "content-type, authorization",
     vary: "origin",
   };
 }
@@ -106,6 +163,10 @@ export default {
     const h = cors(req, env);
     if (req.method === "OPTIONS") return new Response(null, { headers: h });
     const path = new URL(req.url).pathname;
+    if (path.startsWith("/auth/") || path.startsWith("/me")) {
+      try { const [out, status] = await accounts(req, env, path); return json(out, status, h); }
+      catch { return json({ error: "Something went wrong" }, 500, h); }
+    }
     if (req.method !== "POST" || !["/estimate", "/photo"].includes(path)) return json({ ok: true, service: "plateplan-ai" }, 200, h);
     let body;
     try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400, h); }
