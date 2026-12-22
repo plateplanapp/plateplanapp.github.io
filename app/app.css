@@ -239,3 +239,18 @@ p { margin:0; }
 .gate-note a { color:var(--lime); }
 .hint-sm { font-size:14px; opacity:.7; margin-top:10px; }
 .tmode { margin-bottom:18px; }
+
+/* ---------- Build your own ---------- */
+.built { background:var(--lime); color:var(--ink); border-radius:99px; padding:2px 9px; font-weight:700; font-size:12px; }
+.badge { background:var(--pop); color:#fff; border-radius:6px; padding:1px 6px; font-size:10px; letter-spacing:.06em; vertical-align:middle; }
+.back-link { background:none; border:0; color:var(--muted); font-size:14px; padding:4px 0; margin-bottom:6px; cursor:pointer; }
+.build-total { position:sticky; top:-10px; z-index:2; background:var(--cream); display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:12px 0; margin-top:8px; }
+.build-total div { font-size:13px; color:var(--muted); }
+.build-total b { color:var(--ink); font-size:20px; }
+.build-total i { display:block; height:8px; border-radius:9px; background:var(--pop); margin-top:6px; transition:width .3s; }
+.auto-build { width:100%; margin:4px 0 10px; }
+.mrow .step { display:flex; align-items:center; gap:8px; }
+.mrow .step button { width:34px; height:34px; border-radius:50%; border:0; background:var(--ink); color:var(--cream); font-size:18px; font-weight:700; }
+.mrow .step b { min-width:14px; text-align:center; }
+.mrow.picked { background:#eef9d6; border-radius:12px; }
+.sheet .btn.pop[data-bsave] { width:100%; margin-top:14px; position:sticky; bottom:0; }

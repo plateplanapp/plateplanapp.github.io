@@ -99,7 +99,7 @@
     const s = STEPS[stepIx];
     let body = "", canNext = true;
     if (stepIx === -1) {
-      body = `<div class="step"><div class="kicker">PLATEPLAN · BRANDEIS</div>
+      body = `<div class="step"><div class="kicker">PLATEPLAN · FOR COLLEGE STUDENTS</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
         <p class="sub">Answer a few quick questions. We'll read every dish in your dining halls and build your day around your goal.</p></div>`;
     } else if (s === "school") {
@@ -329,10 +329,10 @@
 
   function mealCard(m) {
     if (m.empty) return `<section class="meal"><div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">Nothing matched your preferences here today.</div></div></div>
-      <div class="meal-actions"><button class="mini" data-menu="${m.name}">📋 See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
+      <div class="meal-actions"><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
     const where = m.outside ? `<b>Outside food</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
     return `<section class="meal ${m.eaten || m.outside ? "eaten" : ""}" data-meal="${m.name}">
-      <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${where}</div></div>
+      <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${m.built ? `<span class="built">${esc(m.built)}</span> · ` : ""}${where}</div></div>
         <span class="pill">${m.totals.cal} cal · ${m.totals.protein}g</span></div>
       ${m.eaten || m.outside ? `<span class="stamp">${m.outside ? "LOGGED" : "ATE IT"}</span>` : ""}
       <ul class="items">${m.items.map((it, i) => `<li class="it" style="animation-delay:${0.1 + i * 0.05}s">
@@ -343,7 +343,7 @@
       <div class="meal-actions">
         ${m.outside ? `<button class="mini" data-undo="${m.name}">Undo</button>` :
           m.eaten ? `<button class="mini done" data-eat="${m.name}">✓ Ate it</button>` :
-          `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-opts="${m.name}">🔀 Other options</button><button class="mini" data-menu="${m.name}">📋 Full menu</button><button class="mini" data-log="${m.name}">Ate something else</button>`}
+          `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-opts="${m.name}">🔀 Other options</button><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 Full menu</button><button class="mini" data-log="${m.name}">Ate something else</button>`}
       </div></section>`;
   }
 
@@ -362,6 +362,7 @@
     if (d.act === "targets") { openTargets(); return; }
     if (d.pstyle) { profile.planStyle = d.pstyle; store.set("profile", profile); renderToday(false); toast("Plan rebuilt: " + PLAN_STYLES.find((x) => x[0] === d.pstyle)[1]); return; }
     if (d.opts) { openOptions(d.opts); return; }
+    if (d.build) { openBuild(d.build); return; }
     if (d.menu) { openMenu.slug = null; openMenu(d.menu); return; }
     if (d.act === "shuffle") { dayState.seed = (dayState.seed || 0) + 1; saveDay(); renderToday(false); toast("🎲 Fresh picks for the meals you haven't eaten"); return; }
     if (d.act === "log") { openLog(null); return; }
@@ -435,6 +436,76 @@
       });
   }
 
+  // ---------------- Build your own (omelet bar, pasta bar, salad bar...) ----------------
+  // Some stations have a known nickname students use.
+  function stationLabel(mealName, name) {
+    if (school().id === "brandeis" && mealName === "Breakfast" && /^global$/i.test(name.trim())) return "Global (omelet bar)";
+    return name;
+  }
+  const DISH = [[/omelet|omelette|scramble|egg/i, "omelet"], [/pasta|wild garlic|italian/i, "pasta"], [/salad|forage|greens|action|evergreen/i, "salad"],
+    [/sandwich|deli|panini|wrap|sub\b/i, "sandwich"], [/yogurt|parfait|chobani/i, "parfait"], [/stir|wok/i, "stir fry"], [/pizza/i, "pizza"],
+    [/taco|burrito/i, "burrito bowl"], [/bowl|grain|curry|pho|poke/i, "bowl"]];
+  function dishName(mealName, stName) {
+    const lab = stationLabel(mealName, stName);
+    const hit = DISH.find(([re]) => re.test(lab));
+    return "Your " + (hit ? hit[1] : "plate");
+  }
+  const build = { slug: null, st: null, picks: {} };
+  function openBuild(mealName, keep) {
+    const m = plan.meals.find((x) => x.name === mealName);
+    const target = m.target || (m.totals.cal ? { cal: m.totals.cal, protein: m.totals.protein } : { cal: 600, protein: 35 });
+    const locs = day.locations.filter((l) => l.meals.some((mm) => mm.name === mealName));
+    if (!keep) { build.slug = m.slug && locs.some((l) => l.slug === m.slug) ? m.slug : locs[0] && locs[0].slug; build.st = null; build.picks = {}; }
+    const loc = locs.find((l) => l.slug === build.slug), meal = loc && loc.meals.find((mm) => mm.name === mealName);
+    if (!meal) { toast("No menu for this meal"); return; }
+    const sts = meal.stations.map((st, i) => ({ st, i, score: Planner.barScore(st) })).filter((x) => x.st.items.length >= 3).sort((a, b) => b.score - a.score);
+    if (build.st == null) {
+      openSheet(`<h2>Build your own ${mealName.toLowerCase()}</h2><p class="hint">Pick a bar or station. Then choose what goes in, and we'll do the math. Aim: about ${r0(target.cal)} cal and ${r0(target.protein)}g protein.</p>
+        <div class="tabs">${locs.map((l) => `<button class="tab ${l.slug === build.slug ? "on" : ""}" data-bhall="${l.slug}">${esc(l.name)}</button>`).join("")}</div>
+        ${sts.map(({ st, i, score }) => `<button class="opt combo" data-bst="${i}"><span class="nm"><b>${esc(stationLabel(mealName, st.name))}${score >= 10 ? ` <span class="badge">BAR</span>` : ""}</b>
+          <small>${st.items.slice(0, 6).map((x) => esc(x.name)).join(" · ")}${st.items.length > 6 ? " …" : ""}</small></span><span class="num"><b>${st.items.length}</b>items</span></button>`).join("") || `<p class="hint">No stations with options here.</p>`}`,
+        (e) => {
+          const b = e.target.closest("button"); if (!b) return;
+          if (b.dataset.bhall) { build.slug = b.dataset.bhall; openBuild(mealName, true); return; }
+          if (b.dataset.bst != null) { build.st = +b.dataset.bst; build.picks = {}; openBuild(mealName, true); }
+        });
+      return;
+    }
+    const st = meal.stations[build.st];
+    const rows = st.items.filter((it) => it.cal != null).map((it) => [it, Planner.whyNot(it, P())]);
+    const chosen = rows.filter(([it]) => build.picks[it.id]).map(([it]) => Object.assign({}, it, { qty: build.picks[it.id], station: st.name }));
+    const t = Planner.totals(chosen);
+    const pct = (v, of) => Math.min(100, Math.round((v / Math.max(of, 1)) * 100));
+    const name = dishName(mealName, st.name);
+    openSheet(`<button class="back-link" data-bback="1">← All stations</button>
+      <h2>${esc(name.replace("Your ", "Build your "))}</h2><p class="hint">${esc(stationLabel(mealName, st.name))} at ${esc(loc.name)}. Tap + to add servings.</p>
+      <div class="build-total"><div><b>${t.cal}</b> / ${r0(target.cal)} cal<i style="width:${pct(t.cal, target.cal)}%"></i></div>
+        <div><b>${t.protein}g</b> / ${r0(target.protein)}g protein<i style="width:${pct(t.protein, target.protein)}%"></i></div></div>
+      <button class="btn dark auto-build" data-bauto="1">✨ Build it for me</button>
+      <div class="menu-list">${rows.map(([it, why]) => { const q = build.picks[it.id] || 0; return `<div class="mrow ${why ? "no" : ""} ${q ? "picked" : ""}">
+        <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || "1 serving")} · ${r0(it.cal)} cal · ${r0(it.protein)}g pro${why ? ` · <em>${esc(why)}</em>` : ""}</small></span>
+        ${why ? "" : `<span class="step">${q ? `<button data-bminus="${esc(it.id)}">−</button><b>${q}</b>` : ""}<button data-bplus="${esc(it.id)}">+</button></span>`}</div>`; }).join("")}</div>
+      <button class="btn pop" data-bsave="1" ${chosen.length ? "" : "disabled"}>Use as my ${mealName.toLowerCase()}</button>`,
+      (e) => {
+        const b = e.target.closest("button"); if (!b) return;
+        const sc = $(".sheet").scrollTop;
+        if (b.dataset.bback) { build.st = null; openBuild(mealName, true); return; }
+        if (b.dataset.bplus) { build.picks[b.dataset.bplus] = Math.min(4, (build.picks[b.dataset.bplus] || 0) + 1); }
+        else if (b.dataset.bminus) { const k = b.dataset.bminus; build.picks[k] = (build.picks[k] || 0) - 1; if (build.picks[k] <= 0) delete build.picks[k]; }
+        else if (b.dataset.bauto) {
+          const r = Planner.buildFromStation(st.items, target, P(), (build.seed = (build.seed || 0) + 1));
+          if (!r) { toast("Nothing here fits your preferences"); return; }
+          build.picks = {}; r.items.forEach((x) => (build.picks[x.id] = x.qty || 1));
+          toast(`Built: ${r.totals.cal} cal, ${r.totals.protein}g protein. Tap again for another idea.`);
+        } else if (b.dataset.bsave) {
+          dayState.locked[mealName] = { slug: build.slug, items: chosen.map(slim), built: name };
+          chosen.forEach((it) => feel(it.name, 1));
+          saveDay(); closeSheet(); renderToday(false); toast(`${name} is set. The rest of your day adjusted.`); return;
+        } else return;
+        openBuild(mealName, true); $(".sheet").scrollTop = sc;
+      });
+  }
+
   let menuFilter = "fits";
   function openMenu(mealName, scrollTop) {
     const m = plan.meals.find((x) => x.name === mealName);
@@ -454,7 +525,7 @@
     const stations = meal ? meal.stations.map((st) => {
       const rows = st.items.filter((it) => it.cal).map((it) => [it, Planner.whyNot(it, P())]).filter(([it, why]) => pass(it, why));
       if (!rows.length) return "";
-      return `<div class="station"><h3>${esc(st.name)}</h3>${rows.map(([it, why]) => `<div class="mrow ${why ? "no" : ""}">
+      return `<div class="station"><h3>${esc(stationLabel(mealName, st.name))}</h3>${rows.map(([it, why]) => `<div class="mrow ${why ? "no" : ""}">
         <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || "1 serving")}${why ? ` · <em>${esc(why)}</em>` : ""}${(it.tags || []).includes("vegan") ? " · 🌱" : ""}</small></span>
         <span class="num"><b>${r0(it.cal)}</b>${r0(it.protein)}g · ${r0(it.carbs)}c · ${r0(it.fat)}f</span>
         ${inPlan.has(it.id) ? `<span class="inplan">✓ In plan</span>` : why ? "" : `<button class="add" data-add="${esc(it.id)}">+ Add</button>`}</div>`).join("")}</div>`;
@@ -617,7 +688,7 @@
     closeSheet();
     app.innerHTML = `<section class="ob gate">${floatWords()}
       <div class="ob-top"><a class="logo" href="../">Plate<span>Plan</span></a></div>
-      <div class="ob-body"><div class="step"><div class="kicker">PLATEPLAN · BRANDEIS</div>
+      <div class="ob-body"><div class="step"><div class="kicker">PLATEPLAN · FOR COLLEGE STUDENTS</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
         <p class="sub">Sign in or create your free account to get started. Your goals, tastes and plans stay saved on every device.</p>
         <div id="gate-btn" class="gbtn gate-btn"></div>
