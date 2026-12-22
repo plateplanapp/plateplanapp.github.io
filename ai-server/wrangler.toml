@@ -7,7 +7,7 @@ compatibility_flags = ["nodejs_compat"]
 # Sites allowed to call this server (comma separated)
 ALLOWED_ORIGINS = "https://plateplanapp.github.io,http://localhost:8765"
 # Public Google sign-in client id (from Google Cloud > Google Auth Platform > Clients)
-GOOGLE_CLIENT_ID = ""
+GOOGLE_CLIENT_ID = "1072921710459-a70btfs9qhr0m8mf7etn1gpm9cpp6pf6.apps.googleusercontent.com"
 
 # Student accounts. The deploy workflow fills in the id.
 [[kv_namespaces]]
