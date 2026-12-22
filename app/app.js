@@ -92,6 +92,8 @@
           <label class="field">Height (ft)<input inputmode="numeric" data-f="ft" value="${ft}" placeholder="5"></label>
           <label class="field">Height (in)<input inputmode="numeric" data-f="in" value="${inch}" placeholder="9"></label>
           <div class="field full">How active are you?<div class="seg" data-seg="activity"><button data-v="low" class="${draft.activity === "low" ? "on" : ""}">Chill</button><button data-v="mid" class="${draft.activity === "mid" ? "on" : ""}">Active</button><button data-v="high" class="${draft.activity === "high" ? "on" : ""}">Athlete</button></div></div>
+          <label class="field">Own calorie goal (optional)<input inputmode="numeric" data-f="customCal" value="${draft.customCal || ""}" placeholder="auto"></label>
+          <label class="field">Own protein goal, g (optional)<input inputmode="numeric" data-f="customProtein" value="${draft.customProtein || ""}" placeholder="auto"></label>
         </div>
         <button class="skip" data-act="skipbody">Skip, use typical numbers</button></div>`;
     } else if (s === "diet") {
@@ -122,6 +124,9 @@
       draft.age = age > 10 && age < 100 ? age : null;
       draft.weightLb = w > 60 && w < 500 ? w : null;
       draft.heightIn = ft > 3 && ft < 8 ? ft * 12 + inch : null;
+      const cc = v("customCal"), cp = v("customProtein");
+      draft.customCal = cc >= 1000 && cc <= 6000 ? cc : null;
+      draft.customProtein = cp >= 20 && cp <= 400 ? cp : null;
     }
     const dl = $('[data-f="dislikes"]');
     if (dl) draft.dislikes = dl.value.split(",").map((x) => x.trim()).filter(Boolean);
@@ -227,6 +232,7 @@
               ${macroBar("Calories eaten", eaten.cal, plan.totals.cal, t.cal, " cal", animate)}
               ${macroBar("Protein eaten", eaten.protein, plan.totals.protein, t.protein, "g", animate)}
               <div class="macro-key"><span><i class="k-eat"></i>Eaten</span><span><i class="k-plan"></i>Planned for today</span></div>
+              <button class="goal-edit" data-act="targets">🎯 ${t.cal} cal · ${t.protein}g protein${profile.customCal || profile.customProtein ? " (yours)" : ""} · Edit</button>
             </div>
           </div>
         </div>
@@ -288,6 +294,7 @@
     const d = b.dataset;
     if (d.day) { selected = d.day; loadAndShow(d.day); window.scrollTo({ top: 0 }); return; }
     if (d.act === "settings") { startOnboarding(true); return; }
+    if (d.act === "targets") { openTargets(); return; }
     if (d.act === "shuffle") { dayState.seed = (dayState.seed || 0) + 1; saveDay(); renderToday(false); toast("🎲 Fresh picks for the meals you haven't eaten"); return; }
     if (d.act === "log") { openLog(null); return; }
     if (d.log) { openLog(d.log); return; }
@@ -333,6 +340,27 @@
         else if (b.dataset.half) items[ix].qty = 1;
         else if (b.dataset.drop) items.splice(ix, 1);
         saveDay(); closeSheet(); renderToday(false); toast("Swapped. Other meals adjusted to match.");
+      });
+  }
+
+  function openTargets() {
+    const auto = Planner.calcTargets(Object.assign({}, profile, { customCal: null, customProtein: null }));
+    openSheet(`<h2>Your daily goals</h2><p class="hint">Recommended for you: ${auto.cal} cal and ${auto.protein}g protein. Type your own to override, or leave blank to use ours.</p>
+      <div class="form"><div class="two">
+        <label>Calories<input id="tg-cal" inputmode="numeric" value="${profile.customCal || ""}" placeholder="${auto.cal}"></label>
+        <label>Protein (g)<input id="tg-pro" inputmode="numeric" value="${profile.customProtein || ""}" placeholder="${auto.protein}"></label></div>
+        <button class="btn pop" data-tg="save">Save my goals</button>
+        <button class="btn dark" data-tg="reset">Use the recommended goals</button></div>`,
+      (e) => {
+        const b = e.target.closest("button"); if (!b || !b.dataset.tg) return;
+        if (b.dataset.tg === "reset") { profile.customCal = profile.customProtein = null; }
+        else {
+          const c = parseFloat($("#tg-cal").value), pr = parseFloat($("#tg-pro").value);
+          if ($("#tg-cal").value && !(c >= 1000 && c <= 6000)) { toast("Calories should be 1000 to 6000"); return; }
+          if ($("#tg-pro").value && !(pr >= 20 && pr <= 400)) { toast("Protein should be 20 to 400g"); return; }
+          profile.customCal = c || null; profile.customProtein = pr || null;
+        }
+        store.set("profile", profile); closeSheet(); renderToday(true); toast("Goals updated. Your plan is rebuilt.");
       });
   }
 
