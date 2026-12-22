@@ -19,6 +19,80 @@
     "slug": "the-farm-table-at-sherman",
     "name": "Kosher Table",
     "kosher": true
+   },
+   {
+    "slug": "greens-grains",
+    "name": "The Hive",
+    "exchange": true
+   },
+   {
+    "slug": "louis-deli",
+    "name": "Louis Deli",
+    "exchange": true
+   }
+  ],
+  "exchanges": [
+   {
+    "id": "hive",
+    "name": "The Hive",
+    "combo": "La Sabrosa burrito or tacos, Lemon & Olive bowl, or Wok This Way bowl, plus a fountain drink",
+    "slug": "greens-grains",
+    "est": [
+     800,
+     38
+    ],
+    "tip": "A bowl or burrito bowl with chicken or steak, beans or rice, and lots of veggies is the best pick."
+   },
+   {
+    "id": "louis",
+    "name": "Louis Deli",
+    "combo": "Build your own sandwich, plus a bag of chips and a drink",
+    "slug": "louis-deli",
+    "est": [
+     750,
+     35
+    ],
+    "tip": "Turkey or chicken on whole wheat with veggies. Water instead of soda saves about 150 calories."
+   },
+   {
+    "id": "stein",
+    "name": "The Stein",
+    "combo": "Any pizza, sandwich or wings, plus house chips and a fountain soda",
+    "est": [
+     1100,
+     40
+    ],
+    "tip": "A grilled chicken sandwich is the most balanced pick. Water or diet soda saves about 200 calories."
+   },
+   {
+    "id": "hoot",
+    "name": "The Hoot",
+    "combo": "Sandwich or salad, plus small chips and a canned Pepsi",
+    "est": [
+     750,
+     28
+    ],
+    "tip": "A chicken or turkey sandwich, or a salad with protein. Swap the soda for water."
+   },
+   {
+    "id": "einstein",
+    "name": "Einstein Bros Bagels",
+    "combo": "A bagel with shmear, or an egg sandwich, plus a medium drink",
+    "est": [
+     550,
+     22
+    ],
+    "tip": "An egg white sandwich has the most protein. Plain coffee or tea keeps calories low."
+   },
+   {
+    "id": "starbucks",
+    "name": "Starbucks",
+    "combo": "Any small drink plus any pastry",
+    "est": [
+     550,
+     8
+    ],
+    "tip": "This one is low on protein, so PlatePlan adds more protein to your other meals."
    }
   ]
  },

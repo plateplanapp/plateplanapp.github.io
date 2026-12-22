@@ -3,8 +3,11 @@
 (function (root) {
   "use strict";
 
-  const MEAL_ORDER = ["Breakfast", "Lunch", "Dinner"];
-  const MEAL_SHARE = { Breakfast: 0.25, Lunch: 0.35, Dinner: 0.4 };
+  const MEAL_ORDER = ["Breakfast", "Lunch", "Afternoon snack", "Dinner", "Evening snack"];
+  const MEAL_SHARE = { Breakfast: 0.25, Lunch: 0.35, Dinner: 0.4, "Afternoon snack": 0.1, "Evening snack": 0.1 };
+  // Snacks are picked from the menu of a nearby meal.
+  const SNACK_SRC = { "Afternoon snack": "Lunch", "Evening snack": "Dinner" };
+  const isSnack = (n) => !!SNACK_SRC[n];
 
   // Words that mark an item as a topping or sauce, not something to plan a meal around.
   const CONDIMENT = /\b(sauce|dressing|gravy|syrup|vinaigrette|ketchup|mustard|mayo|mayonnaise|pesto|aioli|salsa|pico de gallo|guacamole|hummus|tzatziki|relish|pickle|pickles|croutons|seasoning|cinnamon|sugar|butter|cream cheese|jam|jelly|spread|oil|vinegar|lettuce|romaine|greens|arugula|onions?|cheese crumbles|shredded .*cheese|parmesan|sliced .*cheese|american cheese|olives|crackers|chef's special|water|lemon|lime|raisins|seeds?|flax|granola|sprinkles|whipped)\b/i;
@@ -76,7 +79,7 @@
   function allowed(it, p) { return whyNot(it, p) === null; }
 
   function hallsFor(p, day) {
-    let halls = day.locations.map((l) => l.slug);
+    let halls = day.locations.filter((l) => !l.exchange).map((l) => l.slug);
     const kosherHalls = day.locations.filter((l) => l.kosher).map((l) => l.slug);
     if ((p.diet || []).includes("kosher") && kosherHalls.length) return kosherHalls;
     halls = halls.filter((s) => !kosherHalls.includes(s) || (p.halls || []).includes(s));
@@ -96,20 +99,24 @@
   function candidates(day, slug, mealName, p) {
     const loc = day.locations.find((l) => l.slug === slug);
     if (!loc) return null;
-    const meal = loc.meals.find((m) => m.name === mealName);
+    const meal = loc.meals.find((m) => m.name === (SNACK_SRC[mealName] || mealName));
     if (!meal) return null;
     const out = [], pool = [];
-    for (const st of meal.stations) {
+    // snacks can come from anything the hall serves that day
+    const stations = isSnack(mealName) ? loc.meals.flatMap((m) => m.stations) : meal.stations;
+    const seen = new Set();
+    for (const st of stations) {
       for (const it of st.items) {
-        if (it.cal == null || it.cal > 1200 || !allowed(it, p)) continue;
-        const x = Object.assign({}, it, { station: st.name, role: role(it), kind: kind(it, st.name, mealName) });
+        if (it.cal == null || it.cal > 1200 || !allowed(it, p) || seen.has(it.id)) continue;
+        seen.add(it.id);
+        const x = Object.assign({}, it, { station: st.name, role: role(it), kind: kind(it, st.name, SNACK_SRC[mealName] ? "Snack" : mealName) });
         pool.push(x);
         if (it.cal < 30 || x.kind === "skip" || x.kind === "ing") continue;
         if (CONDIMENT.test(it.name) && x.kind !== "fruit") continue;
         out.push(x);
       }
     }
-    out.pool = pool; out.mealName = mealName;
+    out.pool = pool; out.mealName = isSnack(mealName) ? "Snack" : mealName;
     return { loc, meal, items: out };
   }
 
@@ -142,7 +149,7 @@
   const DRINK = /\b(coffee|tea|milk|juice|soda|water|cocoa|lemonade|cider|smoothie|latte|kombucha)\b/i;
   const FRUIT = /\b(fruit|melon|cantaloupe|honeydew|watermelon|berries|blueberries|strawberries|raspberries|apples?|oranges?|banana|pineapple|grapes|kiwi|mango|peach(es)?|pears?|grapefruit|mandarin|clementine)\b/i;
   const SOUP = /\b(soup|chowder|bisque|stew|(?<!sweet )chili(?! (sauce|glaze|lime|garlic|oil|crisp|tofu|chicken|beef|shrimp|glazed))|pho|thukpa|ramen|gumbo|broth)\b/i;
-  const MEAT = /\b(chicken|beef|pork|turkey|burger|steak|sausage|bacon|ham|fish|salmon|shrimp|lamb|meatballs?|tuna|cod|tilapia|brisket)\b/i;
+  const MEAT = /\b(chicken|beef|pork|turkey|burger|steak|sausage|bacon|ham|fish|salmon|shrimp|lamb|meatballs?|tuna|cod|tilapia|brisket|pollock|haddock|trout|catfish|mahi|scrod|swordfish|halibut|barbacoa|carnitas)\b/i;
   const STARCH = /\b(rice|pilaf|potato(es)?|fries|tots|tater|hash ?browns?|home fries|mashed|noodles|lo ?mein|couscous|quinoa|farro|barley|orzo|naan|pita|lavash|roll|rolls|garlic knots|garlic bread|biscuits?|cornbread|toast|bagels?|english muffin|yams|polenta|plantains?|mac(aroni)?|latkes?|grits)\b/i;
   const COMPLETE = /pizza|sandwich|burger|slider|wrap|burrito|bowl|pasta|penne|lasagna|ziti|ravioli|tortellini|mac(aroni)? (and|&|n) cheese|lo ?mein|noodle|fried rice|ciabatta|panini|quesadilla|calzone|\bsub\b|melt|pho|ramen|bake|casserole|pot pie|risotto|paella|biryani|jambalaya|enchilada|tacos?|nachos|shawarma wrap|gyro|stir ?fry|spanakopita/i;
   const NEEDS_BUN = /\b(burger|patty|hot dog|frank|bratwurst|brat|kielbasa)\b/i;
@@ -198,6 +205,15 @@
     if (DRINK.test(n) && !/smoothie bowl/i.test(n)) return "skip";
     if (/\b(dip|spread|dressing|condiment|preserves|jam|jelly|compote|marmalade)\b/i.test(n) || /beverage|drinks?\b/i.test(station || "")) return "skip";
     const bar = BAR_STATION.test(station || "");
+    if (mealName === "Snack") {
+      if (/dressing|sauce|syrup|gravy/i.test(n) || GRIDDLE.test(n) || /sticks|fritter|turnover|strudel/i.test(n)) return "skip";
+      if (MEAT.test(n)) return "skip";
+      if (DESSERT.test(n) || /\bcrisp\b|cobbler|crumble/i.test(n)) return cal <= 350 ? "treat" : "skip";
+      if (FRUIT.test(n) && cal <= 220 && !MEAT.test(n) && !COMPLETE.test(n)) return "snack";
+      if (YOGURT.test(n) || /hummus|cottage cheese|string cheese|hard[- ]boiled egg|edamame|trail mix|granola|peanut butter|almonds|nuts\b|pretzels|baby carrots|veggies and dip|protein (bar|box|shake)|cheese stick|rice cake|chickpeas/i.test(n)) return cal <= 450 ? "snack" : "skip";
+      if (DESSERT.test(n) && cal <= 350) return "treat";
+      return "skip";
+    }
     if (FRUIT.test(n) && cal <= 220 && !DESSERT.test(n) && !GRIDDLE.test(n) && !HOT_CEREAL.test(n) && !YOGURT.test(n) && !/pie|crisp|cobbler|tart/i.test(n) && !MEAT.test(n) && !COMPLETE.test(n)) return "fruit";
     if (YOGURT.test(n) && !/dressing|sauce|dip|tzatziki|cucumber/i.test(n)) return mealName === "Breakfast" ? "bmain" : "skip";
     if (DESSERT.test(n) && !MEAT.test(n) && !/breakfast bar|granola bar|salad bar|pot pie|shepherd/i.test(n)) return "treat";
@@ -234,7 +250,7 @@
     if (/dairy free|lactose free/i.test(n) && !(p.allergies || []).includes("milk")) s += 0.6;
     if (likes.length) {
       let hit = 0, miss = 0;
-      for (const [k, re] of Object.entries(LIKES)) if (re.test(n)) { if (likes.includes(k)) hit++; else miss++; }
+      for (const [k, re] of Object.entries(LIKES)) if (re.test(n)) { if (likes.includes(k)) hit++; else if (k !== "eggs") miss++; }
       s -= Math.min(hit, 2) * 0.45;
       if (!hit && miss) s += 0.3;
     }
@@ -280,6 +296,41 @@
     return null;
   }
 
+  // Keep the day balanced: no chicken three times, mix up cuisines.
+  const PROTEIN_KEYS = ["chicken", "beef", "pork", "seafood", "plant"];
+  function variety(m, used) {
+    if (!used) return 0;
+    let pen = 0;
+    for (const k of likeKeys(m.name)) {
+      if (PROTEIN_KEYS.includes(k) && used.has(k)) pen += 1.0;
+      else if (CUISINE_KEYS.includes(k) && used.has(k)) pen += 0.25;
+      else if ((k === "pizza" || k === "pasta" || k === "burgers") && used.has(k)) pen += 0.5;
+    }
+    return pen;
+  }
+  // Across days: don't serve the same main you had in the last few days, unless you really like it.
+  function recentPen(m, p) {
+    const r = p.recent; if (!r || !r.length) return 0;
+    const k = norm(m.name), n = r.filter((x) => x === k).length;
+    if (!n) return 0;
+    const love = ((p.learned || {}).scores || {})[k] || 0;
+    return (love >= 2 ? 0.15 : 0.8) * Math.min(n, 2);
+  }
+  function snackCombo(cands, target, rand, p, ap) {
+    const ok = cands.filter((c) => c.kind === "snack" || (c.kind === "treat" && p.treats !== false));
+    let best = null, bestS = Infinity;
+    for (let i = 0; i < ok.length; i++) for (let j = i; j < ok.length; j++) {
+      const items = i === j ? [ok[i]] : [ok[i], ok[j]];
+      if (items.filter((x) => x.kind === "treat").length > 1) continue;
+      if (items.length === 2 && FRUIT.test(items[0].name) === FRUIT.test(items[1].name)) continue; // fruit + something, not two of a kind
+      const lowPro = items.reduce((a, x) => a + (x.protein || 0), 0) < 6 ? 0.5 : 0;
+      const again = lowPro + items.filter((x) => cands.avoid && cands.avoid.has(norm(x.name))).length * 0.8;
+      const sc = score(items.map((x) => Object.assign({}, x, { qty: 1 })), target, p) + items.reduce((a, x) => a + ap(x) * 0.6, 0) + again + (items.some((x) => x.kind === "treat") ? 0.5 : 0);
+      if (sc < bestS) { bestS = sc; best = items.map((x) => Object.assign({}, x, { qty: 1, role: "side" })); }
+    }
+    return best ? { items: best, score: bestS } : null;
+  }
+
   // Build realistic plates: one main, plus sides that go with it.
   function bestCombo(cands, target, rand, allowTreat, p, mainId) {
     p = p || {};
@@ -293,6 +344,7 @@
     const simple = p.planStyle === "simple";
     const sweetOk = allowTreat && !(p.styles || []).includes("healthy") && !(p.styles || []).includes("lowsugar");
     const breakfast = meal === "Breakfast";
+    if (meal === "Snack") return snackCombo(cands, target, rand, p, ap);
     let mains = breakfast ? by.bmain : by.main;
     if (breakfast && !mains.length) mains = by.main;
     if (mainId) mains = cands.filter((x) => x.id === mainId);
@@ -311,7 +363,7 @@
       for (const q of qtys) for (const a of starch) for (const v of veg) for (const e of extra) for (const t of treats) {
         const items = [Object.assign({}, m, { qty: q })];
         if (pair) items.push(Object.assign({}, pair, { qty: q, role: "side" }));
-        let pen = (cands.avoid && cands.avoid.has(norm(m.name)) ? 1.2 : 0) + ap(m) + (q > 1 ? (breakfast && !/egg|bacon|sausage/i.test(m.name) ? 0.9 : 0.3) : 0);
+        let pen = (cands.avoid && cands.avoid.has(norm(m.name)) ? 1.2 : 0) + variety(m, cands.used) + recentPen(m, p) + ap(m) + (q > 1 ? (breakfast && !/egg|bacon|sausage/i.test(m.name) ? 0.9 : 0.3) : 0);
         if (a) { items.push(Object.assign({}, a, { qty: 1 })); pen += ap(a) * 0.5; if (complete && !/fries|chips|tots|wedges/i.test(a.name)) pen += 0.7;
           if (/fries|tots|chips|wedges|onion rings/i.test(a.name) && !/burger|sandwich|wings|tenders|fingers|hot dog|fish|wrap|sub\b|melt|slider|chicken patty/i.test(m.name)) pen += 0.6; }
         if (v) { items.push(Object.assign({}, v, { qty: 1 })); pen += ap(v) * 0.4; }
@@ -373,10 +425,17 @@
     return best ? { items: best, totals: totals(best) } : null;
   }
 
-  function mealNames(day) {
+  // Which meals this person eats: 2 or 3 meals a day, plus 0-2 snacks.
+  function mealNames(day, p) {
+    p = p || {};
     const names = new Set();
-    day.locations.forEach((l) => l.meals.forEach((m) => names.add(m.name)));
-    return MEAL_ORDER.filter((m) => names.has(m));
+    day.locations.forEach((l) => { if (!l.exchange) l.meals.forEach((m) => names.add(m.name)); });
+    const sn = Number(p.snacks) || 0;
+    return MEAL_ORDER.filter((m) => {
+      if (isSnack(m)) return names.has(SNACK_SRC[m]) && (m === "Afternoon snack" ? sn >= 1 : sn >= 2);
+      if (m === "Breakfast" && Number(p.mealsPerDay) === 2) return false;
+      return names.has(m);
+    });
   }
 
   // state: { seed, locked: { Breakfast: {items, slug?, outside?} ... } }
@@ -385,7 +444,7 @@
   function planDay(day, profile, state) {
     state = state || {};
     const targets = calcTargets(profile);
-    const names = mealNames(day);
+    const names = mealNames(day, profile);
     const locked = state.locked || {};
     const extras = state.extras || [];
     let usedCal = 0, usedPro = 0, freeShare = 0;
@@ -399,14 +458,15 @@
     const halls = hallsFor(profile, day);
     const meals = [];
     let treatUsed = false;
-    const eatenToday = new Set();
-    for (const n of names) if (locked[n]) locked[n].items.forEach((i) => eatenToday.add(norm(i.name)));
+    const eatenToday = new Set(), usedKinds = new Set();
+    const markUsed = (name) => likeKeys(name).forEach((k) => usedKinds.add(k));
+    for (const n of names) if (locked[n]) locked[n].items.forEach((i) => { eatenToday.add(norm(i.name)); markUsed(i.name); });
     for (const n of names) {
       if (locked[n]) {
         const l = locked[n];
         const loc = l.slug && day.locations.find((x) => x.slug === l.slug);
         const meal = loc && loc.meals.find((m) => m.name === n);
-        meals.push({ name: n, slug: l.slug || null, hall: loc ? loc.name : l.outside ? "Outside food" : "", hours: meal ? meal.hours : "", items: l.items, totals: totals(l.items), locked: true, eaten: !!l.eaten, outside: !!l.outside, built: l.built || null });
+        meals.push({ name: n, slug: l.slug || null, hall: l.place || (loc ? loc.name : l.outside ? "Outside food" : ""), hours: meal ? meal.hours : "", items: l.items, totals: totals(l.items), locked: true, eaten: !!l.eaten, outside: !!l.outside, built: l.built || null, exchange: l.exchange || null, snack: isSnack(n) });
         continue;
       }
       const share = MEAL_SHARE[n] / (freeShare || 1);
@@ -417,16 +477,25 @@
         const c = candidates(day, slug, n, profile);
         if (!c || c.items.length < 2) continue;
         c.items.avoid = eatenToday; // don't serve the same main twice in one day
+        c.items.used = usedKinds;
         const r = bestCombo(c.items, target, rand, profile.treats !== false && !treatUsed, profile);
         if (r && (!best || r.score < best.score)) best = Object.assign(r, { slug, hall: c.loc.name, hours: c.meal.hours });
       }
       if (best && best.items.some((i) => i.role === "treat")) treatUsed = true;
-      if (best) eatenToday.add(norm(best.items[0].name));
-      if (best) meals.push({ name: n, slug: best.slug, hall: best.hall, hours: best.hours, items: best.items, totals: totals(best.items), target: { cal: Math.round(target.cal), protein: Math.round(target.protein) } });
-      else meals.push({ name: n, slug: null, hall: "", hours: "", items: [], totals: totals([]), empty: true });
+      if (best) { (isSnack(n) ? best.items : best.items.slice(0, 1)).forEach((i) => eatenToday.add(norm(i.name))); if (!isSnack(n)) markUsed(best.items[0].name); }
+      if (best) meals.push({ name: n, slug: best.slug, hall: best.hall, hours: best.hours, items: best.items, totals: totals(best.items), target: { cal: Math.round(target.cal), protein: Math.round(target.protein) }, snack: isSnack(n) });
+      else meals.push({ name: n, slug: null, hall: "", hours: "", items: [], totals: totals([]), empty: true, snack: isSnack(n) });
     }
     const all = meals.flatMap((m) => m.items).concat(extras);
     return { targets, meals, extras, totals: totals(all) };
+  }
+
+  // Plan one meal at a meal-exchange spot that posts its menu (like The Hive at Brandeis).
+  function exchangeMeal(day, profile, slug, mealName, target) {
+    const c = candidates(day, slug, mealName, profile);
+    if (!c || !c.items.length) return null;
+    const r = bestCombo(c.items, target, rng(hash(slug + mealName + day.date)), false, profile);
+    return r ? { slug, hall: c.loc.name, hours: c.meal.hours, items: r.items, totals: totals(r.items) } : null;
   }
 
   // Up to n different ways to eat one meal: different main dish and/or hall.
@@ -462,7 +531,7 @@
       .slice(0, 12);
   }
 
-  const api = { likeKeys, kind, buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
+  const api = { exchangeMeal, isSnack, MEAL_SHARE, likeKeys, kind, buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Planner = api;
 })(this);

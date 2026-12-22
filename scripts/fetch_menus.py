@@ -8,6 +8,7 @@ Writes data/<school>/menus/<date>.json, data/<school>/index.json and data/school
 import datetime as dt
 import importlib
 import json
+import re
 import os
 import sys
 
@@ -29,6 +30,9 @@ def tidy(locs):
             n = meal_name(m["name"])
             if n:
                 meals.append(dict(m, name=n))
+            elif re.search(r"\bopen\b|all day", (m["name"] or "").lower()):
+                # all-day menus (like a cafe that's "Open 11am-9pm") count for lunch and dinner
+                meals += [dict(m, name="Lunch"), dict(m, name="Dinner")]
         loc["meals"] = meals
     return merge_meals(locs)
 
@@ -44,9 +48,12 @@ def run_school(school, dates):
             print(f"{school['id']} {date}: error {e}", file=sys.stderr)
             continue
         kosher = {h["slug"] for h in school["halls"] if h.get("kosher")}
+        exchange = {h["slug"] for h in school["halls"] if h.get("exchange")}
         for l in locs:
             if l["slug"] in kosher:
                 l["kosher"] = True
+            if l["slug"] in exchange:
+                l["exchange"] = True
         n = sum(len(s["items"]) for l in locs for m in l["meals"] for s in m["stations"])
         print(f"{school['id']} {date}: {n} dishes")
         if n:
@@ -77,7 +84,7 @@ def main(argv):
         idx = os.path.join(ROOT, s["id"], "index.json")
         days = json.load(open(idx))["dates"] if os.path.exists(idx) else []
         out.append({"id": s["id"], "name": s["name"], "short": s["short"], "area": s.get("area", ""),
-                    "halls": s["halls"], "days": len(days)})
+                    "halls": s["halls"], "exchanges": s.get("exchanges", []), "days": len(days)})
     with open(os.path.join(ROOT, "schools.json"), "w") as f:
         json.dump(out, f, indent=1)
 

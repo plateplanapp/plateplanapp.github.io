@@ -15,7 +15,18 @@
 
   let profile = store.get("profile", null);
   let learn = store.get("learn", { scores: {}, hidden: [] });
-  const P = () => Object.assign({}, profile, { learned: learn });
+  const P = () => Object.assign({}, profile, { learned: learn, recent: recentMains() });
+  // Mains planned on the last few days, so tomorrow doesn't repeat today.
+  function recentMains() {
+    let r = {}; try { r = JSON.parse(localStorage.getItem("pp:recent") || "{}"); } catch (e) {}
+    return Object.keys(r).filter((d) => selected && d < selected).sort().slice(-3).flatMap((d) => r[d]);
+  }
+  function rememberMains(p) {
+    let r = {}; try { r = JSON.parse(localStorage.getItem("pp:recent") || "{}"); } catch (e) {}
+    r[selected] = p.meals.filter((m) => !m.snack && m.items.length).map((m) => Planner.norm(m.items[0].name));
+    const keep = Object.keys(r).sort().slice(-10); const out = {}; keep.forEach((k) => (out[k] = r[k]));
+    try { localStorage.setItem("pp:recent", JSON.stringify(out)); } catch (e) {}
+  }
   const saveLearn = () => store.set("learn", learn);
   // Nudge how much we think you like a dish. Two strikes and it's hidden.
   function feel(name, delta) {
@@ -76,7 +87,7 @@
   let SCHOOLS = [];
   const schoolOf = (id) => SCHOOLS.find((x) => x.id === id) || SCHOOLS[0] || { id: "brandeis", name: "Brandeis University", short: "Brandeis", halls: [] };
   const school = () => schoolOf((profile && profile.school) || "brandeis");
-  const defaultHalls = (sc) => sc.halls.filter((h) => !h.kosher).map((h) => h.slug);
+  const defaultHalls = (sc) => sc.halls.filter((h) => !h.kosher && !h.exchange).map((h) => h.slug);
   async function loadSchools() {
     if (SCHOOLS.length) return;
     try { SCHOOLS = await (await fetch(DATA + "schools.json", { cache: "no-cache" })).json(); } catch (e) { SCHOOLS = []; }
@@ -154,12 +165,15 @@
         <div class="label">Cuisines</div><div class="chips">${CUISINES.map(chip).join("")}</div>
         <div class="label">Foods</div><div class="chips">${FOODS.map(chip).join("")}</div></div>`;
     } else if (s === "halls") {
-      const sc = schoolOf(draft.school), kh = sc.halls.find((h) => h.kosher), open = sc.halls.filter((h) => !h.kosher || !kh);
+      const sc = schoolOf(draft.school), kh = sc.halls.find((h) => h.kosher), open = sc.halls.filter((h) => (!h.kosher || !kh) && !h.exchange);
+      const mp = String(draft.mealsPerDay || 3), sn = String(draft.snacks || 0);
       const kosherOnly = draft.diet.includes("kosher") && kh;
       canNext = draft.halls.length > 0 || !!kosherOnly;
       body = `<div class="step"><div class="kicker">${kick()}</div><h1>Where do you <em>eat?</em></h1>
         ${kosherOnly ? `<p class="sub">You picked kosher, so we'll plan from ${esc(kh.name)}.</p>` : `<p class="sub">Pick the ${esc(sc.short)} halls you actually walk to.</p>
         <div class="chips">${open.map((h) => `<button class="chip ${draft.halls.includes(h.slug) ? "on" : ""}" data-hall="${h.slug}">${esc(h.name)}</button>`).join("")}</div>`}
+        <div class="fields"><div class="field full">Meals a day<div class="seg" data-seg="mealsPerDay"><button data-v="2" class="${mp === "2" ? "on" : ""}">2 (skip breakfast)</button><button data-v="3" class="${mp === "3" ? "on" : ""}">3 meals</button></div></div>
+          <div class="field full">Snacks a day<div class="seg" data-seg="snacks">${["0", "1", "2"].map((v) => `<button data-v="${v}" class="${sn === v ? "on" : ""}">${v === "0" ? "None" : v}</button>`).join("")}</div></div></div>
         <div class="label">Dessert</div><div class="chips"><button class="chip ${draft.treats ? "on" : ""}" data-act="treats">Allow one treat a day 🍪</button></div></div>`;
     }
     const last = stepIx === STEPS.length - 1;
@@ -281,6 +295,7 @@
   function renderToday(animate) {
     applySchoolColors(profile.school);
     plan = Planner.planDay(day, P(), dayState);
+    rememberMains(plan);
     const t = plan.targets, today = todayISO();
     let eaten = { cal: 0, protein: 0 };
     plan.meals.forEach((m) => { if (m.eaten || m.outside) { eaten.cal += m.totals.cal; eaten.protein += m.totals.protein; } });
@@ -347,7 +362,8 @@
   function mealCard(m) {
     if (m.empty) return `<section class="meal"><div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">Nothing matched your preferences here today.</div></div></div>
       <div class="meal-actions"><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
-    const where = m.outside ? `<b>Outside food</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
+    const ex = m.exchange && exchangeSpot(m.exchange);
+    const where = m.outside ? `<b>Outside food</b>` : ex ? `<b>🔁 Meal exchange · ${esc(ex.name)}</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
     return `<section class="meal ${m.eaten || m.outside ? "eaten" : ""}" data-meal="${m.name}">
       <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${m.built ? `<span class="built">${esc(m.built)}</span> · ` : ""}${where}</div></div>
         <span class="pill">${m.totals.cal} cal · ${m.totals.protein}g</span></div>
@@ -356,17 +372,47 @@
         ${(it.qty || 1) > 1 ? `<span class="qty">${it.qty}×</span>` : ""}
         <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || it.note || "")}${it.station ? " · " + esc(it.station) : ""}</small></span>
         <span class="num"><b>${r0(it.cal * (it.qty || 1))}</b>${r0(it.protein * (it.qty || 1))}g pro</span>
-        ${m.eaten || m.outside ? "" : `<button class="swap" data-swap="${m.name}|${i}">Swap</button>`}</li>`).join("")}</ul>
+        ${m.eaten || m.outside || (ex && !ex.slug) ? "" : `<button class="swap" data-swap="${m.name}|${i}">Swap</button>`}</li>`).join("")}</ul>
+      ${ex ? `<p class="ex-tip">${esc(ex.combo)}.${ex.slug ? "" : " Numbers are a rough estimate, so log what you actually got."}<br>💡 ${esc(ex.tip)}</p>` : ""}
       <div class="meal-actions">
         ${m.outside ? `<button class="mini" data-undo="${m.name}">Undo</button>` :
           m.eaten ? `<button class="mini done" data-eat="${m.name}">✓ Ate it</button>` :
-          `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-opts="${m.name}">🔀 Other options</button><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 Full menu</button><button class="mini" data-log="${m.name}">Ate something else</button>`}
+          ex ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">Log what I got</button><button class="mini" data-undo="${m.name}">Back to dining hall</button>` :
+          m.snack ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">Ate something else</button>` :
+          `<button class="mini go" data-eat="${m.name}">I ate this</button>${exchanges().length ? `<button class="mini" data-exch="${m.name}">🔁 Meal exchange</button>` : ""}<button class="mini" data-opts="${m.name}">🔀 Other options</button><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 Full menu</button><button class="mini" data-log="${m.name}">Ate something else</button>`}
       </div></section>`;
+  }
+
+  // ---------------- Meal exchanges ----------------
+  const exchanges = () => school().exchanges || [];
+  const exchangeSpot = (id) => exchanges().find((x) => x.id === id);
+  function openExchange(mealName) {
+    const m = plan.meals.find((x) => x.name === mealName);
+    const target = m.target || m.totals;
+    const list = exchanges().map((x) => {
+      const live = x.slug && day.locations.some((l) => l.slug === x.slug && l.meals.some((mm) => mm.name === mealName));
+      return Object.assign({}, x, { live });
+    });
+    openSheet(`<h2>Meal exchange for ${mealName.toLowerCase()}</h2>
+      <p class="hint">Use a swipe at a ${esc(school().short)} cafe instead. PlatePlan plans the rest of your day around it.</p>
+      ${list.map((x, i) => `<button class="opt combo" data-x="${i}" style="animation-delay:${i * 0.04}s"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.combo)}</small></span>
+        <span class="num">${x.live ? "<b>Menu</b>planned" : `<b>~${x.est[0]}</b>${x.est[1]}g pro`}</span></button>`).join("")}`, (e) => {
+      const b = e.target.closest("[data-x]"); if (!b) return;
+      const x = list[+b.dataset.x];
+      if (x.live) {
+        const r = Planner.exchangeMeal(day, P(), x.slug, mealName, target);
+        if (r) { dayState.locked[mealName] = { slug: r.slug, place: x.name, exchange: x.id, items: r.items.map(slim) }; }
+      }
+      if (!dayState.locked[mealName] || dayState.locked[mealName].exchange !== x.id) {
+        dayState.locked[mealName] = { exchange: x.id, place: x.name, items: [{ name: x.name + " meal exchange", cal: x.est[0], protein: x.est[1], note: "Estimate" }] };
+      }
+      closeSheet(); saveDay(); renderToday(false); toast(`🔁 ${mealName} is a meal exchange at ${x.name}. The rest of your day is rebalanced.`);
+    });
   }
 
   function lockMeal(name, extra) {
     const m = plan.meals.find((x) => x.name === name);
-    dayState.locked[name] = Object.assign({ slug: m.slug, items: m.items.map(slim) }, dayState.locked[name] ? { eaten: dayState.locked[name].eaten } : {}, extra || {});
+    dayState.locked[name] = Object.assign({}, dayState.locked[name] || {}, { slug: m.slug, items: m.items.map(slim) }, extra || {});
   }
   function slim(it) { const o = {}; for (const k of ["id", "name", "serving", "cal", "protein", "carbs", "fat", "qty", "station", "role", "note"]) if (it[k] != null) o[k] = it[k]; return o; }
 
@@ -394,6 +440,7 @@
       if (!was) toast("Nice. The rest of your day is rebalanced.");
       return;
     }
+    if (d.exch) { openExchange(d.exch); return; }
     if (d.undo) { delete dayState.locked[d.undo]; saveDay(); renderToday(false); return; }
     if (d.rmextra != null) { dayState.extras.splice(+d.rmextra, 1); saveDay(); renderToday(false); return; }
     if (d.swap) { const [n, i] = d.swap.split("|"); openSwap(n, +i); return; }
@@ -643,7 +690,7 @@
 
   function menuFor(mealName) {
     const seen = new Set(), out = [];
-    const names = mealName ? [mealName] : Planner.mealNames(day);
+    const names = mealName ? [({ "Afternoon snack": "Lunch", "Evening snack": "Dinner" })[mealName] || mealName] : Planner.mealNames(day);
     for (const loc of day.locations) for (const m of loc.meals) {
       if (!names.includes(m.name)) continue;
       for (const st of m.stations) for (const it of st.items) {
@@ -922,6 +969,7 @@
         ${row("targets", "🎯", "Calorie and protein goals", `${plan.targets.cal} cal · ${plan.targets.protein}g protein`)}
         ${row("tastes", "😋", "Foods you love", (profile.likes || []).length ? `${profile.likes.length} picked` : "Pick cuisines and foods you like")}
         ${row("prefs", "✏️", "Goal, diet and dining halls", "Change your answers from setup")}
+        ${row("mealsn", "🍽️", "Meals and snacks", `${profile.mealsPerDay == 2 ? "2" : "3"} meals · ${Number(profile.snacks) || "no"} snack${Number(profile.snacks) === 1 ? "" : "s"}`)}
         ${row("school", "🏫", "School", esc(sc.name))}
         ${row("learned", "🧠", "Reset what PlatePlan learned", learn.hidden.length ? `${learn.hidden.length} hidden dish${learn.hidden.length === 1 ? "" : "es"}, plus your likes` : "Your likes and skips so far", "danger")}
       </div>
@@ -936,6 +984,7 @@
       const b = e.target.closest("[data-s]"); if (!b) return;
       const a = b.dataset.s;
       if (a === "targets") { openTargets(); return; }
+      if (a === "mealsn") { closeSheet(); startOnboarding(true); stepIx = STEPS.indexOf("halls"); renderOb(); return; }
       if (a === "tastes") { closeSheet(); startOnboarding(true); stepIx = STEPS.indexOf("tastes"); renderOb(); return; }
       if (a === "prefs") { closeSheet(); startOnboarding(true); stepIx = 1; renderOb(); return; }
       if (a === "school") { closeSheet(); startOnboarding(true); return; }
