@@ -61,9 +61,8 @@
     clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("on"), 2200);
   }
   function burst(x, y) {
-    const em = ["🥦", "🍗", "✨", "🍚", "🥑", "💪"];
-    for (let i = 0; i < 10; i++) {
-      const s = document.createElement("span"); s.className = "burst"; s.textContent = em[i % em.length];
+    for (let i = 0; i < 12; i++) {
+      const s = document.createElement("span"); s.className = "burst" + (i % 3 === 0 ? " pop" : i % 3 === 1 ? " alt" : "");
       s.style.left = x + "px"; s.style.top = y + "px";
       s.style.setProperty("--x", (Math.random() * 220 - 110) + "px");
       s.style.setProperty("--y", (-60 - Math.random() * 140) + "px");
@@ -74,15 +73,15 @@
 
   // ---------------- Onboarding ----------------
   const GOALS = [
-    ["lose", "🔥", "Lose fat", "Eat a little under, keep protein high"],
-    ["maintain", "⚖️", "Stay where I am", "Balanced plates that hold steady"],
-    ["muscle", "💪", "Build muscle", "More food, lots more protein"],
-    ["better", "🥗", "Just eat better", "Less pizza roulette, more real meals"],
+    ["lose", "", "Lose fat", "Eat a little under, keep protein high"],
+    ["maintain", "", "Stay where I am", "Balanced plates that hold steady"],
+    ["muscle", "", "Build muscle", "More food, lots more protein"],
+    ["better", "", "Just eat better", "Less pizza roulette, more real meals"],
   ];
   const DIETS = [["vegetarian", "Vegetarian"], ["vegan", "Vegan"], ["kosher", "Kosher"], ["halal", "Halal"], ["glutenfree", "Gluten-free"]];
   const ALLERGIES = [["milk", "Dairy"], ["egg", "Eggs"], ["gluten", "Wheat"], ["soy", "Soy"], ["fish", "Fish"], ["shellfish", "Shellfish"], ["peanut", "Peanuts"], ["treenut", "Tree nuts"], ["sesame", "Sesame"]];
-  const STYLES = [["healthy", "🥦 Healthy only"], ["nofried", "🚫 No fried food"], ["lowsodium", "🧂 Low sodium"], ["lowsugar", "🍬 Low sugar"], ["veggies", "🥕 Extra veggies"]];
-  const PLAN_STYLES = [["balanced", "⚖️ Balanced"], ["protein", "💪 Max protein"], ["simple", "⚡ Fewest dishes"], ["veggie", "🥗 Veggie-forward"]];
+  const STYLES = [["healthy", "Healthy only"], ["nofried", "No fried food"], ["lowsodium", "Low sodium"], ["lowsugar", "Low sugar"], ["veggies", "Extra veggies"]];
+  const PLAN_STYLES = [["balanced", "Balanced"], ["protein", "Max protein"], ["simple", "Fewest dishes"], ["veggie", "Veggie-forward"]];
   // Schools come from data/schools.json (built by the menu reader).
   let SCHOOLS = [];
   const schoolOf = (id) => SCHOOLS.find((x) => x.id === id) || SCHOOLS[0] || { id: "brandeis", name: "Brandeis University", short: "Brandeis", halls: [] };
@@ -95,9 +94,9 @@
 
   let draft = null, stepIx = 0;
   const STEPS = ["school", "goal", "body", "diet", "tastes", "halls"];
-  const CUISINES = [["american", "🍔 American"], ["italian", "🍝 Italian"], ["mexican", "🌮 Mexican"], ["asian", "🥡 Asian"], ["indian", "🍛 Indian"], ["mediterranean", "🥙 Mediterranean"]];
-  const FOODS = [["chicken", "🍗 Chicken"], ["beef", "🥩 Beef"], ["pork", "🥓 Pork"], ["seafood", "🍤 Seafood"], ["eggs", "🍳 Eggs"], ["plant", "🌱 Tofu and plant-based"],
-    ["pizza", "🍕 Pizza"], ["pasta", "🍝 Pasta"], ["burgers", "🥪 Burgers and sandwiches"], ["bowls", "🍜 Rice bowls and noodles"], ["salads", "🥗 Salads"], ["soups", "🍲 Soups"], ["spicy", "🌶️ Spicy food"]];
+  const CUISINES = [["american", "American"], ["italian", "Italian"], ["mexican", "Mexican"], ["asian", "Asian"], ["indian", "Indian"], ["mediterranean", "Mediterranean"]];
+  const FOODS = [["chicken", "Chicken"], ["beef", "Beef"], ["pork", "Pork"], ["seafood", "Seafood"], ["eggs", "Eggs"], ["plant", "Tofu and plant-based"],
+    ["pizza", "Pizza"], ["pasta", "Pasta"], ["burgers", "Burgers and sandwiches"], ["bowls", "Rice bowls and noodles"], ["salads", "Salads"], ["soups", "Soups"], ["spicy", "Spicy food"]];
   const kick = () => `${stepIx + 1} OF ${STEPS.length}`;
 
   function startOnboarding(edit) {
@@ -134,8 +133,8 @@
       body = `<div class="step"><div class="kicker">${kick()}</div><h1>Your calories <em>&amp; protein</em></h1>
         <p class="sub">Pick how you want to set your daily targets. You can change this any time.</p>
         <div class="choices tmode">
-          <button class="choice ${mode === "auto" ? "on" : ""}" data-tmode="auto"><span class="em">🧮</span><span><b>Figure it out for me</b><small>We calculate them from your height, weight, age, sex and activity</small></span></button>
-          <button class="choice ${mode === "own" ? "on" : ""}" data-tmode="own"><span class="em">✍️</span><span><b>I'll set my own</b><small>Already know your numbers? Type them in</small></span></button>
+          <button class="choice ${mode === "auto" ? "on" : ""}" data-tmode="auto"><span class="em"></span><span><b>Figure it out for me</b><small>We calculate them from your height, weight, age, sex and activity</small></span></button>
+          <button class="choice ${mode === "own" ? "on" : ""}" data-tmode="own"><span class="em"></span><span><b>I'll set my own</b><small>Already know your numbers? Type them in</small></span></button>
         </div>
         ${mode === "auto" ? `<div class="fields">
           <div class="field full">Sex (for the calorie formula)<div class="seg" data-seg="sex"><button data-v="m" class="${draft.sex === "m" ? "on" : ""}">Male</button><button data-v="f" class="${draft.sex === "f" ? "on" : ""}">Female</button></div></div>
@@ -174,7 +173,7 @@
         <div class="chips">${open.map((h) => `<button class="chip ${draft.halls.includes(h.slug) ? "on" : ""}" data-hall="${h.slug}">${esc(h.name)}</button>`).join("")}</div>`}
         <div class="fields"><div class="field full">Meals a day<div class="seg" data-seg="mealsPerDay"><button data-v="2" class="${mp === "2" ? "on" : ""}">2 (skip breakfast)</button><button data-v="3" class="${mp === "3" ? "on" : ""}">3 meals</button></div></div>
           <div class="field full">Snacks a day<div class="seg" data-seg="snacks">${["0", "1", "2"].map((v) => `<button data-v="${v}" class="${sn === v ? "on" : ""}">${v === "0" ? "None" : v}</button>`).join("")}</div></div></div>
-        <div class="label">Dessert</div><div class="chips"><button class="chip ${draft.treats ? "on" : ""}" data-act="treats">Allow one treat a day 🍪</button></div></div>`;
+        <div class="label">Dessert</div><div class="chips"><button class="chip ${draft.treats ? "on" : ""}" data-act="treats">Allow one treat a day</button></div></div>`;
     }
     const last = stepIx === STEPS.length - 1;
     app.innerHTML = `<section class="ob">${floatWords()}
@@ -182,7 +181,7 @@
       ${stepIx >= 0 ? `<div class="dots">${STEPS.map((_, i) => `<i class="${i <= stepIx ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>
       <div class="ob-body">${body}</div>
       <div class="ob-nav">${stepIx >= 0 ? `<button class="btn ghost" data-act="back" aria-label="Back">←</button>` : ""}
-      <button class="btn" data-act="next" ${canNext ? "" : "disabled"}>${stepIx === -1 ? "Let's go →" : last ? "Build my plan ✨" : "Next →"}</button></div></section>`;
+      <button class="btn" data-act="next" ${canNext ? "" : "disabled"}>${stepIx === -1 ? "Let's go →" : last ? "Build my plan" : "Next →"}</button></div></section>`;
   }
 
   function readBodyFields() {
@@ -312,7 +311,6 @@
       <section class="hero">
         ${habitStrip()}
         <div class="days" role="tablist">${days.map((d) => `<button class="day ${d === selected ? "on" : ""}" data-day="${d}" role="tab" aria-selected="${d === selected}">${fmtDay(d, { weekday: "short" })}<small>${fmtDay(d, { month: "short", day: "numeric" })}</small></button>`).join("")}</div>
-        <div class="pstyles" role="radiogroup" aria-label="Plan style">${PLAN_STYLES.map(([k, t]) => `<button class="pstyle ${(profile.planStyle || "balanced") === k ? "on" : ""}" data-pstyle="${k}" role="radio" aria-checked="${(profile.planStyle || "balanced") === k}">${t}</button>`).join("")}</div>
         ${isDemo ? `<div class="demo-note">${esc(school().short)} dining halls are closed right now, so this is a real menu from ${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}. Fresh menus start when classes do.</div>` : ""}
         <div class="hero-grid">
           <div class="ring" aria-label="${eaten.cal} of ${t.cal} calories eaten">
@@ -322,12 +320,12 @@
             <div class="ring-mid"><b data-count="${plan.totals.cal}">${animate ? 0 : plan.totals.cal}</b><small>of ${t.cal} cal<br>planned</small></div>
           </div>
           <div>
-            <h1>${goal[1]} ${esc(goal[2])}<br><em>${fmtDay(selected, { weekday: "long" })}</em></h1>
+            <h1><em>${fmtDay(selected, { weekday: "long" })}</em></h1><p class="goal-line">${esc(goal[2])} · ${esc((PLAN_STYLES.find((x) => x[0] === (profile.planStyle || "balanced")) || PLAN_STYLES[0])[1])} plan</p>
             <div class="macros">
               ${macroBar("Calories eaten", eaten.cal, plan.totals.cal, t.cal, " cal", animate)}
               ${macroBar("Protein eaten", eaten.protein, plan.totals.protein, t.protein, "g", animate)}
               <div class="macro-key"><span><i class="k-eat"></i>Eaten</span><span><i class="k-plan"></i>Planned for today</span></div>
-              <button class="goal-edit" data-act="targets">🎯 ${t.cal} cal · ${t.protein}g protein${profile.customCal || profile.customProtein ? " (yours)" : ""} · Edit</button>
+              <button class="goal-edit" data-act="targets">Goal: ${t.cal} cal · ${t.protein}g protein${profile.customCal || profile.customProtein ? " (yours)" : ""} · Edit</button>
             </div>
           </div>
         </div>
@@ -338,7 +336,7 @@
         ${plan.extras.length ? `<section class="extras"><h3>Other food today</h3><ul class="items">${plan.extras.map((x, i) => `<li class="it"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.note || "Logged by you")}</small></span><span class="num"><b>${r0(x.cal)} cal</b>${r0(x.protein)}g protein</span><button class="swap" data-rmextra="${i}" aria-label="Remove">✕</button></li>`).join("")}</ul></section>` : ""}
         <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:28px">Nutrition comes from ${esc(school().name)}'s posted dining menu. Always double-check allergens with dining staff.</p>
       </main>
-      <nav class="fab"><button data-act="log">+ I ate something else</button><button class="alt" data-act="shuffle">🎲 New plan</button></nav>`;
+      <nav class="fab"><button data-act="log">+ Log food</button><button class="alt" data-act="shuffle">New plan</button></nav>`;
 
     if (animate) requestAnimationFrame(() => requestAnimationFrame(() => {
       app.querySelectorAll("[data-to]").forEach((c) => c.setAttribute("stroke-dashoffset", c.dataset.to));
@@ -361,9 +359,9 @@
 
   function mealCard(m) {
     if (m.empty) return `<section class="meal"><div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">Nothing matched your preferences here today.</div></div></div>
-      <div class="meal-actions"><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
+      <div class="meal-actions"><button class="mini" data-build="${m.name}">Build your own</button><button class="mini" data-menu="${m.name}">See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
     const ex = m.exchange && exchangeSpot(m.exchange);
-    const where = m.outside ? `<b>Outside food</b>` : ex ? `<b>🔁 ${esc(exLabel())} · ${esc(ex.name)}</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
+    const where = m.outside ? `<b>Outside food</b>` : ex ? `<b>${esc(exLabel())} · ${esc(ex.name)}</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
     return `<section class="meal ${m.eaten || m.outside ? "eaten" : ""}" data-meal="${m.name}">
       <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${m.built ? `<span class="built">${esc(m.built)}</span> · ` : ""}${where}</div></div>
         <span class="pill">${m.totals.cal} cal · ${m.totals.protein}g</span></div>
@@ -373,14 +371,38 @@
         <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || it.note || "")}${it.station ? " · " + esc(it.station) : ""}</small></span>
         <span class="num">${it.range ? `<b>${it.range[0]}–${it.range[1]}</b>${it.range[2]}–${it.range[3]}g pro` : `<b>${r0(it.cal * (it.qty || 1))}</b>${r0(it.protein * (it.qty || 1))}g pro`}</span>
         ${m.eaten || m.outside || (ex && !ex.slug) ? "" : `<button class="swap" data-swap="${m.name}|${i}">Swap</button>`}</li>`).join("")}</ul>
-      ${ex ? `<p class="ex-tip">${esc(ex.combo)}.${ex.slug ? "" : " Calories depend on what you pick, so we count the middle of the range. Log what you actually got for exact numbers."}<br>💡 ${esc(ex.tip)}</p>` : ""}
+      ${ex ? `<p class="ex-tip">${esc(ex.combo)}.${ex.slug ? "" : " Calories depend on what you pick, so we count the middle of the range. Log what you actually got for exact numbers."}<br>${esc(ex.tip)}</p>` : ""}
       <div class="meal-actions">
         ${m.outside ? `<button class="mini" data-undo="${m.name}">Undo</button>` :
           m.eaten ? `<button class="mini done" data-eat="${m.name}">✓ Ate it</button>` :
           ex ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">Log what I got</button><button class="mini" data-undo="${m.name}">Back to dining hall</button>` :
           m.snack ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">Ate something else</button>` :
-          `<button class="mini go" data-eat="${m.name}">I ate this</button>${exchanges().length ? `<button class="mini" data-exch="${m.name}">🔁 ${esc(exLabel())}</button>` : ""}<button class="mini" data-opts="${m.name}">🔀 Other options</button><button class="mini" data-build="${m.name}">🍳 Build your own</button><button class="mini" data-menu="${m.name}">📋 Full menu</button><button class="mini" data-log="${m.name}">Ate something else</button>`}
+          `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-change="${m.name}">Change meal</button>`}
       </div></section>`;
+  }
+
+  // One "Change meal" sheet instead of a row of buttons on every card.
+  function openChange(mealName) {
+    const rows = [
+      ["opts", "Pick a different plate", "Other ways to eat this meal from today's menu"],
+      exchanges().length ? ["exch", exLabel(), school().exchangeHint || "Eat at a café instead"] : null,
+      ["build", "Build your own", "Make a plate from a station or bar"],
+      ["menu", "See the full menu", "Every dish, with nutrition"],
+      ["log", "I ate something else", "Log it and we'll rebalance the rest of your day"],
+    ].filter(Boolean);
+    openSheet(`<h2>Change ${mealName.toLowerCase()}</h2><div class="set-list">${rows.map(([k, b, sm]) =>
+      `<button class="set-row" data-c="${k}"><span><b>${esc(b)}</b><small>${esc(sm)}</small></span></button>`).join("")}</div>`, (e) => {
+      const b = e.target.closest("[data-c]"); if (!b) return;
+      closeSheet();
+      const k = b.dataset.c;
+      setTimeout(() => {
+        if (k === "opts") openOptions(mealName);
+        else if (k === "exch") openExchange(mealName);
+        else if (k === "build") openBuild(mealName);
+        else if (k === "menu") { openMenu.slug = null; openMenu(mealName); }
+        else if (k === "log") openLog(mealName);
+      }, 220);
+    });
   }
 
   // ---------------- Meal exchanges ----------------
@@ -408,7 +430,7 @@
       if (!dayState.locked[mealName] || dayState.locked[mealName].exchange !== x.id) {
         dayState.locked[mealName] = { exchange: x.id, place: x.name, items: [{ name: x.name, cal: x.est[0], protein: x.est[1], range: x.range, note: x.range ? `Counted as ~${x.est[0]} cal, ${x.est[1]}g protein` : "Estimate" }] };
       }
-      closeSheet(); saveDay(); renderToday(false); toast(`🔁 ${mealName} is at ${x.name}. The rest of your day is rebalanced.`);
+      closeSheet(); saveDay(); renderToday(false); toast(`${mealName} is at ${x.name}. The rest of your day is rebalanced.`);
     });
   }
 
@@ -428,10 +450,11 @@
     if (d.act === "account") { openAccount(); return; }
     if (d.act === "targets") { openTargets(); return; }
     if (d.pstyle) { profile.planStyle = d.pstyle; store.set("profile", profile); renderToday(false); toast("Plan rebuilt: " + PLAN_STYLES.find((x) => x[0] === d.pstyle)[1]); return; }
+    if (d.change) { openChange(d.change); return; }
     if (d.opts) { openOptions(d.opts); return; }
     if (d.build) { openBuild(d.build); return; }
     if (d.menu) { openMenu.slug = null; openMenu(d.menu); return; }
-    if (d.act === "shuffle") { dayState.seed = (dayState.seed || 0) + 1; saveDay(); renderToday(false); toast("🎲 Fresh picks for the meals you haven't eaten"); return; }
+    if (d.act === "shuffle") { dayState.seed = (dayState.seed || 0) + 1; saveDay(); renderToday(false); toast("Fresh picks for the meals you haven't eaten"); return; }
     if (d.act === "log") { openLog(null); return; }
     if (d.log) { openLog(d.log); return; }
     if (d.eat) {
@@ -468,7 +491,7 @@
       ${opts.map((o, i) => `<button class="opt" data-pick="${i}" style="animation-delay:${i * 0.03}s"><span class="nm"><b>${esc(o.name)}</b><small>${esc(o.serving)} · ${esc(o.station)}</small></span><span class="num"><b>${r0(o.cal)} cal</b>${r0(o.protein)}g pro</span></button>`).join("") || `<p class="hint">No other options fit your preferences.</p>`}
       ${(cur.qty || 1) > 1 ? `<button class="opt" data-half="1"><span class="nm"><b>Just one serving</b><small>Instead of ${cur.qty}</small></span></button>` : `<button class="opt" data-double="1"><span class="nm"><b>Make it a double</b><small>Two servings of ${esc(cur.name)}</small></span></button>`}
       <button class="opt" data-drop="1"><span class="nm"><b>Remove it</b><small>Skip this dish</small></span></button>
-      <button class="opt never" data-never="1"><span class="nm"><b>👎 Never suggest ${esc(cur.name)}</b><small>PlatePlan will stop picking it for you</small></span></button>`,
+      <button class="opt never" data-never="1"><span class="nm"><b>Never suggest ${esc(cur.name)}</b><small>PlatePlan will stop picking it for you</small></span></button>`,
       (e) => {
         const b = e.target.closest("button"); if (!b) return;
         lockMeal(mealName);
@@ -549,7 +572,7 @@
       <h2>${esc(name.replace("Your ", "Build your "))}</h2><p class="hint">${esc(stationLabel(mealName, st.name))} at ${esc(loc.name)}. Tap + to add servings.</p>
       <div class="build-total"><div><b>${t.cal}</b> / ${r0(target.cal)} cal<i style="width:${pct(t.cal, target.cal)}%"></i></div>
         <div><b>${t.protein}g</b> / ${r0(target.protein)}g protein<i style="width:${pct(t.protein, target.protein)}%"></i></div></div>
-      <button class="btn dark auto-build" data-bauto="1">✨ Build it for me</button>
+      <button class="btn dark auto-build" data-bauto="1">Build it for me</button>
       <div class="menu-list">${rows.map(([it, why]) => { const q = build.picks[it.id] || 0; return `<div class="mrow ${why ? "no" : ""} ${q ? "picked" : ""}">
         <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || "1 serving")} · ${r0(it.cal)} cal · ${r0(it.protein)}g pro${why ? ` · <em>${esc(why)}</em>` : ""}</small></span>
         ${why ? "" : `<span class="step">${q ? `<button data-bminus="${esc(it.id)}">−</button><b>${q}</b>` : ""}<button data-bplus="${esc(it.id)}">+</button></span>`}</div>`; }).join("")}</div>
@@ -594,7 +617,7 @@
       const rows = st.items.filter((it) => it.cal).map((it) => [it, Planner.whyNot(it, P())]).filter(([it, why]) => pass(it, why));
       if (!rows.length) return "";
       return `<div class="station"><h3>${esc(stationLabel(mealName, st.name))}</h3>${rows.map(([it, why]) => `<div class="mrow ${why ? "no" : ""}">
-        <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || "1 serving")}${why ? ` · <em>${esc(why)}</em>` : ""}${(it.tags || []).includes("vegan") ? " · 🌱" : ""}</small></span>
+        <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || "1 serving")}${why ? ` · <em>${esc(why)}</em>` : ""}${(it.tags || []).includes("vegan") ? " ·" : ""}</small></span>
         <span class="num"><b>${r0(it.cal)}</b>${r0(it.protein)}g · ${r0(it.carbs)}c · ${r0(it.fat)}f</span>
         ${inPlan.has(it.id) ? `<span class="inplan">✓ In plan</span>` : why ? "" : `<button class="add" data-add="${esc(it.id)}">+ Add</button>`}</div>`).join("")}</div>`;
     }).join("") : "";
@@ -650,8 +673,8 @@
     const slotOpts = [`<option value="">A snack (extra)</option>`].concat(plan.meals.map((m) => `<option value="${m.name}" ${m.name === mealName ? "selected" : ""}>Instead of ${m.name.toLowerCase()}</option>`)).join("");
     openSheet(`<h2>What did you eat?</h2><p class="hint">We'll subtract it and rebalance the rest of your day.</p>
       ${AI_URL ? `<div class="form"><label>Describe it in plain words<textarea id="ai-text" placeholder="a chicken shawarma wrap and a coke from the food truck"></textarea></label>
-        <button class="btn dark" data-ai="1">✨ Figure out the nutrition</button>
-        <label class="btn pop photo-btn">📸 Snap my dining hall plate<input type="file" accept="image/*" capture="environment" id="ai-photo" hidden></label>
+        <button class="btn dark" data-ai="1">Figure out the nutrition</button>
+        <label class="btn pop photo-btn">Snap my dining hall plate<input type="file" accept="image/*" capture="environment" id="ai-photo" hidden></label>
         <div id="photo-out"></div></div><p class="or">or enter it yourself</p>` :
         `<div class="ai-box"><b>Coming soon:</b> just type "I had a Chipotle bowl" or snap a photo of your plate, and PlatePlan works out the nutrition.</div>`}
       <div class="quick">${QUICK.map((q, i) => `<button data-q="${i}">${esc(q[0])}</button>`).join("")}</div>
@@ -739,7 +762,7 @@
       $("#lg-name").value = j.name; $("#lg-cal").value = Math.round(j.cal); $("#lg-pro").value = Math.round(j.protein);
       toast("Check the numbers, then log it");
     } catch (err) { toast("Couldn't estimate that. Enter it yourself."); }
-    btn.disabled = false; btn.textContent = "✨ Figure out the nutrition";
+    btn.disabled = false; btn.textContent = "Figure out the nutrition";
   }
 
   // ---------------- Accounts ----------------
@@ -795,7 +818,7 @@
     if (!u) {
       openSheet(`<h2>Save your PlatePlan</h2>
         <p class="hint">Sign in to keep your goals, tastes and meal plans on every device. Your phone and laptop stay in sync.</p>
-        <ul class="acct-perks"><li>📱 Same plan on your phone and laptop</li><li>🧠 It keeps learning what you like</li><li>🔒 We only see your name and email. <a href="../privacy.html" target="_blank">Privacy</a></li></ul>
+        <ul class="acct-perks"><li>Same plan on your phone and laptop</li><li>It keeps learning what you like</li><li>We only see your name and email. <a href="../privacy.html" target="_blank">Privacy</a></li></ul>
         <div id="gbtn" class="gbtn"></div>`);
       Acct.button($("#gbtn"), (fresh) => {
         closeSheet();
@@ -806,7 +829,7 @@
     }
     openSheet(`<h2>Your account</h2>
       <div class="acct-card">${u.picture ? `<img src="${esc(u.picture)}" alt="" referrerpolicy="no-referrer">` : ""}<div><b>${esc(u.name || "Signed in")}</b><small>${esc(u.email)}</small></div></div>
-      <p class="hint">${Acct.status() === "offline" ? "⚠️ Couldn't reach the server. Changes will save when you're back online." : "✓ Your goals, tastes and plans are saved to your account."}</p>
+      <p class="hint">${Acct.status() === "offline" ? "Couldn't reach the server. Changes will save when you're back online." : "✓ Your goals, tastes and plans are saved to your account."}</p>
       <div class="acct-actions"><button class="btn ghost" data-a="out">Sign out</button>
       <button class="link-btn danger" data-a="del">Delete my saved data</button></div>`, async (e) => {
       const b = e.target.closest("[data-a]"); if (!b) return;
@@ -839,19 +862,19 @@
   // ---------------- Habits: streaks, goal days, levels, badges ----------------
   // Everything is counted by the real date you logged on, so it works on demo menus too.
   const BADGES = [
-    ["first", "🍽️", "First bite", "Log your first meal", (h) => h.meals >= 1],
-    ["full", "🗓️", "Full day", "Log 3 meals in one day", (h) => h.bestDay >= 3],
-    ["s3", "🔥", "On fire", "3-day streak", (h) => h.best >= 3],
-    ["s7", "⚡", "Unstoppable", "7-day streak", (h) => h.best >= 7],
-    ["s30", "👑", "Legend", "30-day streak", (h) => h.best >= 30],
-    ["g1", "🎯", "Bullseye", "Hit your goal for a day", (h) => h.goals >= 1],
-    ["g10", "🏅", "Locked in", "10 goal days", (h) => h.goals >= 10],
-    ["p5", "💪", "Protein pro", "Hit protein 5 days", (h) => h.proDays >= 5],
-    ["v10", "🥦", "Veggie fan", "Eat 10 veggie sides", (h) => h.veg >= 10],
-    ["v50", "🌿", "Garden mode", "Eat 50 veggie sides", (h) => h.veg >= 50],
-    ["t10", "🧭", "Explorer", "Try 10 different dishes", (h) => h.tried >= 10],
-    ["t40", "🌎", "Food critic", "Try 40 different dishes", (h) => h.tried >= 40],
-    ["chef", "🍳", "Chef", "Build your own meal", (h) => h.built >= 1],
+    ["first", "", "First bite", "Log your first meal", (h) => h.meals >= 1],
+    ["full", "", "Full day", "Log 3 meals in one day", (h) => h.bestDay >= 3],
+    ["s3", "", "On fire", "3-day streak", (h) => h.best >= 3],
+    ["s7", "", "Unstoppable", "7-day streak", (h) => h.best >= 7],
+    ["s30", "", "Legend", "30-day streak", (h) => h.best >= 30],
+    ["g1", "", "Bullseye", "Hit your goal for a day", (h) => h.goals >= 1],
+    ["g10", "", "Locked in", "10 goal days", (h) => h.goals >= 10],
+    ["p5", "", "Protein pro", "Hit protein 5 days", (h) => h.proDays >= 5],
+    ["v10", "", "Veggie fan", "Eat 10 veggie sides", (h) => h.veg >= 10],
+    ["v50", "", "Garden mode", "Eat 50 veggie sides", (h) => h.veg >= 50],
+    ["t10", "", "Explorer", "Try 10 different dishes", (h) => h.tried >= 10],
+    ["t40", "", "Food critic", "Try 40 different dishes", (h) => h.tried >= 40],
+    ["chef", "", "Chef", "Build your own meal", (h) => h.built >= 1],
   ];
   function loadHabits() { const h = store.get("habits", null) || {}; h.days = h.days || {}; h.tried = h.tried || []; h.built = h.built || []; h.badges = h.badges || []; return h; }
   function daySummary(ds) {
@@ -897,9 +920,9 @@
     setTimeout(() => {
       if (gained > 0) xpPop("+" + gained + " XP");
       const queue = [];
-      if (h.days[today].g && !old.g) queue.push(["🎯", "Goal <em>hit!</em>", "You landed your calories and protein today. That's how it's done."]);
-      else if (st.streak > before.streak && st.streak > 1) queue.push(["🔥", `${st.streak}-day <em>streak!</em>`, "You're building a real habit. Come back tomorrow to keep it going."]);
-      else if (st.level > before.level) queue.push(["⬆️", `Level <em>${st.level}</em>`, "Every meal you log gets you closer to the next level."]);
+      if (h.days[today].g && !old.g) queue.push(["", "Goal <em>hit!</em>", "You landed your calories and protein today. That's how it's done."]);
+      else if (st.streak > before.streak && st.streak > 1) queue.push(["", `${st.streak}-day <em>streak!</em>`, "You're building a real habit. Come back tomorrow to keep it going."]);
+      else if (st.level > before.level) queue.push(["", `Level <em>${st.level}</em>`, "Every meal you log gets you closer to the next level."]);
       fresh.forEach((b) => queue.push([b[1], `New badge: <em>${b[2]}</em>`, b[3] + "."]));
       celebrate.queue = (celebrate.queue || []).concat(queue);
       if (!document.querySelector(".celebrate")) nextCelebration();
@@ -915,36 +938,34 @@
   function celebrate(big, title, text) {
     const old = document.querySelector(".celebrate"); if (old) old.remove();
     const el = document.createElement("div"); el.className = "celebrate";
-    el.innerHTML = `<div class="card" role="dialog" aria-live="assertive"><span class="big">${big}</span><h2>${title}</h2><p>${text}</p><button class="btn">Let's go</button></div>`;
+    el.innerHTML = `<div class="card" role="dialog" aria-live="assertive">${big ? `<span class="big">${big}</span>` : ""}<h2>${title}</h2><p>${text}</p><button class="btn">Let's go</button></div>`;
     el.onclick = (e) => { if (e.target === el || e.target.closest(".btn")) { el.remove(); setTimeout(nextCelebration, 250); } };
     document.body.appendChild(el);
     for (let i = 0; i < 3; i++) setTimeout(() => burst(innerWidth / 2 + (i - 1) * 90, innerHeight / 2 - 40), i * 180);
   }
   function habitStrip() {
-    const st = habitStats();
-    return `<div class="habit-strip">
-      <button class="hchip fire ${st.streak >= 3 ? "hot" : ""}" data-act="progress" aria-label="${st.streak}-day streak">🔥 ${st.streak} day${st.streak === 1 ? "" : "s"}</button>
-      <button class="hchip lvl" data-act="progress" aria-label="Level ${st.level}">Lv ${st.level} <span class="lvl-bar"><i style="width:${st.lvlPct}%"></i></span></button>
-      <button class="hchip" data-act="progress" aria-label="Badges">🏆 ${loadHabits().badges.length}/${BADGES.length}</button></div>`;
+    const st = habitStats(), nb = loadHabits().badges.length;
+    return `<div class="habit-strip"><button class="hchip ${st.streak >= 3 ? "fire hot" : ""}" data-act="progress" aria-label="Your progress">
+      <span><b>${st.streak}</b>-day streak</span><span class="sep"></span><span>Level <b>${st.level}</b></span><span class="lvl-bar"><i style="width:${st.lvlPct}%"></i></span><span class="sep"></span><span><b>${nb}</b> badge${nb === 1 ? "" : "s"}</span></button></div>`;
   }
   function nudgeCard() {
     const st = habitStats();
     if (st.todayLogged) return "";
-    const [em, b, sm] = st.streak > 0 ? ["🔥", `Keep your ${st.streak}-day streak alive`, "Tap “I ate this” after your next meal to count today."]
-      : ["✨", "Start a streak today", "Tap “I ate this” after each meal. Hit your goal to earn badges and level up."];
+    const [em, b, sm] = st.streak > 0 ? ["", `Keep your ${st.streak}-day streak alive`, "Tap “I ate this” after your next meal to count today."]
+      : ["", "Start a streak today", "Tap “I ate this” after each meal. Hit your goal to earn badges and level up."];
     return `<div class="nudge"><span class="em">${em}</span><span><b>${b}</b><small>${sm}</small></span></div>`;
   }
   function openProgress() {
     const h = loadHabits(), st = habitStats(h), today = todayISO();
     const week = [];
-    for (let i = 6; i >= 0; i--) { const d = addDays(today, -i), r = h.days[d]; week.push(`<div>${fmtDay(d, { weekday: "narrow" })}<i class="${r && r.g ? "goal" : r && r.m ? "on" : ""} ${d === today ? "today" : ""}">${r && r.g ? "🎯" : r && r.m ? "🔥" : ""}</i></div>`); }
+    for (let i = 6; i >= 0; i--) { const d = addDays(today, -i), r = h.days[d]; week.push(`<div>${fmtDay(d, { weekday: "narrow" })}<i class="${r && r.g ? "goal" : r && r.m ? "on" : ""} ${d === today ? "today" : ""}">${r && r.g ? "" : r && r.m ? "" : ""}</i></div>`); }
     openSheet(`<h2>Your progress</h2>
-      <p class="hint">${st.streak ? `🔥 ${st.streak}-day streak. Best ever: ${st.best} days.` : "Log a meal today to start a streak."}</p>
+      <p class="hint">${st.streak ? `${st.streak}-day streak. Best ever: ${st.best} days.` : "Log a meal today to start a streak."}</p>
       <div class="week">${week.join("")}</div>
       <div class="stats3"><div><b>${st.meals}</b><small>meals logged</small></div><div><b>${st.goals}</b><small>goal days</small></div><div><b>${st.tried}</b><small>dishes tried</small></div></div>
       <div class="lvl-big"><b>Level ${st.level}</b> · ${st.xp} XP<small style="float:right;color:var(--muted)">${st.toNext} XP to level ${st.level + 1}</small><span class="lvl-bar"><i style="width:${st.lvlPct}%"></i></span></div>
       <div class="set-sec">Badges · ${h.badges.length} of ${BADGES.length}</div>
-      <div class="badges">${BADGES.map((b, i) => `<div class="bdg ${h.badges.includes(b[0]) ? "" : "locked"}" style="animation-delay:${i * 0.03}s"><span class="em">${b[1]}</span><b>${b[2]}</b><small>${b[3]}</small></div>`).join("")}</div>
+      <div class="badges">${BADGES.map((b, i) => `<div class="bdg ${h.badges.includes(b[0]) ? "" : "locked"}" style="animation-delay:${i * 0.03}s"><span class="em bdot">${h.badges.includes(b[0]) ? "✓" : ""}</span><b>${b[2]}</b><small>${b[3]}</small></div>`).join("")}</div>
       <p class="hint" style="margin-top:16px">Earn XP for logging meals (+10), eating veggies (+5), trying new dishes (+2) and hitting your goal (+25).</p>`);
   }
 
@@ -967,17 +988,22 @@
       <div class="set-sec">Appearance</div>
       <div class="theme-pick" role="radiogroup" aria-label="Appearance">${[["light", "Light"], ["dark", "Dark"], ["auto", "Match device"]].map(([k, l]) =>
         `<button data-th="${k}" class="${t === k ? "on" : ""}" role="radio" aria-checked="${t === k}"><i class="sw ${k}"></i>${l}</button>`).join("")}</div>
+      <div class="set-sec">Plan style</div>
+      <div class="theme-pick pst-pick" role="radiogroup" aria-label="Plan style">${PLAN_STYLES.map(([k, l]) =>
+        `<button data-pst="${k}" class="${(profile.planStyle || "balanced") === k ? "on" : ""}" role="radio" aria-checked="${(profile.planStyle || "balanced") === k}">${l}</button>`).join("")}</div>
       <div class="set-sec">Your plan</div>
       <div class="set-list">
-        ${row("targets", "🎯", "Calorie and protein goals", `${plan.targets.cal} cal · ${plan.targets.protein}g protein`)}
-        ${row("tastes", "😋", "Foods you love", (profile.likes || []).length ? `${profile.likes.length} picked` : "Pick cuisines and foods you like")}
-        ${row("prefs", "✏️", "Goal, diet and dining halls", "Change your answers from setup")}
-        ${row("mealsn", "🍽️", "Meals and snacks", `${profile.mealsPerDay == 2 ? "2" : "3"} meals · ${Number(profile.snacks) || "no"} snack${Number(profile.snacks) === 1 ? "" : "s"}`)}
-        ${row("school", "🏫", "School", esc(sc.name))}
-        ${row("learned", "🧠", "Reset what PlatePlan learned", learn.hidden.length ? `${learn.hidden.length} hidden dish${learn.hidden.length === 1 ? "" : "es"}, plus your likes` : "Your likes and skips so far", "danger")}
+        ${row("targets", "", "Calorie and protein goals", `${plan.targets.cal} cal · ${plan.targets.protein}g protein`)}
+        ${row("tastes", "", "Foods you love", (profile.likes || []).length ? `${profile.likes.length} picked` : "Pick cuisines and foods you like")}
+        ${row("prefs", "", "Goal, diet and dining halls", "Change your answers from setup")}
+        ${row("mealsn", "", "Meals and snacks", `${profile.mealsPerDay == 2 ? "2" : "3"} meals · ${Number(profile.snacks) || "no"} snack${Number(profile.snacks) === 1 ? "" : "s"}`)}
+        ${row("school", "", "School", esc(sc.name))}
+        ${row("learned", "", "Reset what PlatePlan learned", learn.hidden.length ? `${learn.hidden.length} hidden dish${learn.hidden.length === 1 ? "" : "es"}, plus your likes` : "Your likes and skips so far", "danger")}
       </div>
-      ${Acct.enabled() ? `<div class="set-sec">Account</div><div class="set-list">${row("account", "👤", u ? esc(u.name || "Your account") : "Sign in", u ? esc(u.email) : "Save your plan on every device")}</div>` : ""}
+      ${Acct.enabled() ? `<div class="set-sec">Account</div><div class="set-list">${row("account", "", u ? esc(u.name || "Your account") : "Sign in", u ? esc(u.email) : "Save your plan on every device")}</div>` : ""}
       <p class="set-foot">PlatePlan beta · <a href="../privacy.html" target="_blank">Privacy</a> · <a href="../" target="_blank">About</a></p>`, (e) => {
+      const ps = e.target.closest("[data-pst]");
+      if (ps) { profile.planStyle = ps.dataset.pst; store.set("profile", profile); closeSheet(); renderToday(false); toast("Plan rebuilt: " + PLAN_STYLES.find((x) => x[0] === ps.dataset.pst)[1]); return; }
       const th = e.target.closest("[data-th]");
       if (th) {
         store.set("theme", th.dataset.th); applyTheme();

@@ -110,8 +110,14 @@
         if (it.cal == null || it.cal > 1200 || !allowed(it, p) || seen.has(it.id)) continue;
         seen.add(it.id);
         const x = Object.assign({}, it, { station: st.name, role: role(it), kind: kind(it, st.name, SNACK_SRC[mealName] ? "Snack" : mealName) });
+        // Some schools list fruit by the ounce (watermelon: 9 cal). Scale it up to a normal cup.
+        if ((x.kind === "fruit" || x.kind === "snack") && FRUIT.test(it.name) && it.cal >= 5 && it.cal < 30) {
+          const k = Math.min(8, Math.round(80 / it.cal));
+          for (const f of ["cal", "protein", "carbs", "fat", "fiber", "sugar", "sodium"]) if (x[f] != null) x[f] = Math.round(x[f] * k * 10) / 10;
+          x.serving = "about 1 cup";
+        }
         pool.push(x);
-        if (it.cal < 30 || x.kind === "skip" || x.kind === "ing") continue;
+        if (x.cal < 30 || x.kind === "skip" || x.kind === "ing") continue;
         if (CONDIMENT.test(it.name) && x.kind !== "fruit" && !(x.kind === "main" && (it.protein || 0) >= 15)) continue;
         out.push(x);
       }
@@ -151,7 +157,7 @@
   const SOUP = /\b(soup|chowder|bisque|stew|(?<!sweet )chili(?! (sauce|glaze|lime|garlic|oil|crisp|tofu|chicken|beef|shrimp|glazed))|pho|thukpa|ramen|gumbo|broth)\b/i;
   const MEAT = /\b(chicken|beef|pork|turkey|burger|steak|sausage|bacon|ham|fish|salmon|shrimp|lamb|meatballs?|tuna|cod|tilapia|brisket|pollock|haddock|trout|catfish|mahi|scrod|swordfish|halibut|barbacoa|carnitas)\b/i;
   const STARCH = /\b(rice|pilaf|potato(es)?|fries|tots|tater|hash ?browns?|home fries|mashed|noodles|lo ?mein|couscous|quinoa|farro|barley|orzo|naan|pita|lavash|roll|rolls|garlic knots|garlic bread|biscuits?|cornbread|toast|bagels?|english muffin|yams|polenta|plantains?|mac(aroni)?|latkes?|grits)\b/i;
-  const COMPLETE = /pizza|sandwich|burger|slider|wrap|burrito|bowl|pasta|penne|lasagna|ziti|ravioli|tortellini|mac(aroni)? (and|&|n) cheese|lo ?mein|noodle|fried rice|ciabatta|panini|quesadilla|calzone|\bsub\b|melt|pho|ramen|bake|casserole|pot pie|risotto|paella|biryani|jambalaya|enchilada|tacos?|nachos|shawarma wrap|gyro|stir ?fry|spanakopita/i;
+  const COMPLETE = /pizza|sandwich|grilled cheese|cheesesteak|hoagie|po'? ?boy|stroganoff|burger|slider|wrap|burrito|bowl|pasta|penne|lasagna|ziti|ravioli|tortellini|mac(aroni)? (and|&|n) cheese|lo ?mein|noodle|fried rice|ciabatta|panini|quesadilla|calzone|\bsub\b|melt|pho|ramen|bake|casserole|pot pie|risotto|paella|biryani|jambalaya|enchilada|tacos?|nachos|shawarma wrap|gyro|stir ?fry|spanakopita/i;
   const NEEDS_BUN = /\b(burger|patty|hot dog|frank|bratwurst|brat|kielbasa)\b/i;
   const HAS_BUN = /with bun|on (a )?(bun|roll|brioche)|sandwich|slider|sub\b|bun\b/i;
   const BUN = /\b(hamburger bun|burger bun|hot ?dog bun|bun|brioche|kaiser|roll)\b/i;
@@ -208,9 +214,9 @@
     if (mealName === "Snack") {
       if (/dressing|sauce|syrup|gravy/i.test(n) || GRIDDLE.test(n) || /sticks|fritter|turnover|strudel/i.test(n)) return "skip";
       if (MEAT.test(n)) return "skip";
-      if (DESSERT.test(n) || /\bcrisp\b|cobbler|crumble/i.test(n)) return cal <= 350 ? "treat" : "skip";
-      if (FRUIT.test(n) && cal <= 220 && !MEAT.test(n) && !COMPLETE.test(n)) return "snack";
-      if (YOGURT.test(n) || /hummus|cottage cheese|string cheese|hard[- ]boiled egg|edamame|trail mix|granola|peanut butter|almonds|nuts\b|pretzels|baby carrots|veggies and dip|protein (bar|box|shake)|cheese stick|rice cake|chickpeas/i.test(n)) return cal <= 450 ? "snack" : "skip";
+      if (DESSERT.test(n) || /\bcrisp\b|cobbler|crumble/i.test(n)) return cal <= 260 && !/pie\b|cake\b/i.test(n) ? "treat" : "skip";
+      if (FRUIT.test(n) && cal <= 220 && !MEAT.test(n) && !COMPLETE.test(n) && !/braised|roasted|sauteed|glazed|salsa|chutney|slaw|cabbage|tagine|squash|carrots?|sweet potato|beans/i.test(n)) return "snack";
+      if (YOGURT.test(n) || /hummus|cottage cheese|string cheese|hard[- ]boiled egg|edamame|trail mix|granola|peanut butter|almonds|nuts\b|pretzels|baby carrots|veggies and dip|protein (bar|box|shake)|cheese stick|rice cake|^(roasted |crispy )?chickpeas$/i.test(n)) return cal <= 450 ? "snack" : "skip";
       if (DESSERT.test(n) && cal <= 350) return "treat";
       return "skip";
     }
@@ -287,7 +293,7 @@
     const n = main.name;
     if (NEEDS_BUN.test(n) && !HAS_BUN.test(n)) {
       const hd = /hot ?dog|frank|brat|kielbasa/i.test(n);
-      const buns = pool.filter((x) => BUN.test(x.name) && !/gluten/i.test(x.name));
+      const buns = pool.filter((x) => BUN.test(x.name) && !/gluten/i.test(x.name) && !DESSERT.test(x.name) && !/cinnamon|sweet|dinner roll|cheddar|garlic/i.test(x.name) && !MEAT.test(x.name) && !NEEDS_BUN.test(x.name.replace(/\b(burger|hot ?dog) bun/i, "")) && (x.cal || 0) <= 300);
       return buns.find((x) => hd ? /hot ?dog|roll/i.test(x.name) : /burger|hamburger|kaiser|brioche/i.test(x.name))
         || buns.find((x) => hd ? !/hamburger|burger/i.test(x.name) : !/hot ?dog/i.test(x.name)) || "missing";
     }
@@ -299,6 +305,14 @@
 
   // Keep the day balanced: no chicken three times, mix up cuisines.
   const PROTEIN_KEYS = ["chicken", "beef", "pork", "seafood", "plant"];
+  // Would a real person take two of this? Two tacos, two slices, two drumsticks: yes. Two burgers or two burritos: no.
+  const NEVER_DOUBLE = /stroganoff|burger|sandwich|burrito|wrap\b|bowl|plate\b|\bsub\b|panini|panino|melt|hoagie|pasta|lasagna|mac(aroni)? (and|&|n) cheese|quesadilla|hot dog|pot pie|casserole|enchilada|calzone|stromboli|platter|salad|curry|stew|chili|stir[- ]?fry|fried rice|lo ?mein|noodle|risotto|paella|steak\b|whole|half chicken|pizza pie|flatbread|omelet|frittata|pancake|waffle|french toast/i;
+  const DOUBLE_OK = /taco|slider|drum|wing|tender|nugget|strip|egg|slice|pizza|meatball|skewer|kebab|dumpling|thigh|cutlet|patty|sausage|bacon|link|fillet|filet|tofu|breast|shrimp|salmon|cod|tilapia|fish/i;
+  function canDouble(m) {
+    if (NEVER_DOUBLE.test(m.name) || NEEDS_BUN.test(m.name) || DESSERT.test(m.name)) return false;
+    if ((m.protein || 0) < 8) return false;
+    return DOUBLE_OK.test(m.name) ? (m.cal || 0) <= 380 : (m.cal || 0) <= 220;
+  }
   function variety(m, used) {
     if (!used) return 0;
     let pen = 0;
@@ -326,7 +340,7 @@
       if (items.length === 2 && FRUIT.test(items[0].name) === FRUIT.test(items[1].name)) continue; // fruit + something, not two of a kind
       const lowPro = items.reduce((a, x) => a + (x.protein || 0), 0) < 6 ? 0.5 : 0;
       const again = lowPro + items.filter((x) => cands.avoid && cands.avoid.has(norm(x.name))).length * 0.8;
-      const sc = score(items.map((x) => Object.assign({}, x, { qty: 1 })), target, p) + items.reduce((a, x) => a + ap(x) * 0.6, 0) + again + (items.some((x) => x.kind === "treat") ? 0.5 : 0);
+      const sc = score(items.map((x) => Object.assign({}, x, { qty: 1 })), target, p) + items.reduce((a, x) => a + ap(x) * 0.6, 0) + again + (items.some((x) => x.kind === "treat") ? 1.2 : 0) + (items.length === 1 && items[0].kind === "treat" ? 1.0 : 0);
       if (sc < bestS) { bestS = sc; best = items.map((x) => Object.assign({}, x, { qty: 1, role: "side" })); }
     }
     return best ? { items: best, score: bestS } : null;
@@ -360,15 +374,19 @@
       const pair = breakfast ? null : partner(m, pool);
       if (pair === "missing") continue;
       const complete = COMPLETE.test(m.name) || !!pair;
-      const qtys = (m.protein || 0) >= 10 && !DESSERT.test(m.name) ? [1, 2] : [1];
+      const mc0 = cuisineOf(m.name);
+      const qtys = canDouble(m) ? [1, 2] : [1];
+      const mk = likeKeys(m.name).filter((k) => PROTEIN_KEYS.includes(k));
       for (const q of qtys) for (const a of starch) for (const v of veg) for (const e of extra) for (const t of treats) {
         const items = [Object.assign({}, m, { qty: q })];
         if (pair) items.push(Object.assign({}, pair, { qty: q, role: "side" }));
-        let pen = (cands.avoid && cands.avoid.has(norm(m.name)) ? 1.2 : 0) + variety(m, cands.used) + recentPen(m, p) + ap(m) + (q > 1 ? (breakfast && !/egg|bacon|sausage/i.test(m.name) ? 0.9 : 0.3) : 0);
+        let pen = (cands.avoid && cands.avoid.has(norm(m.name)) ? 1.2 : 0) + variety(m, cands.used) + recentPen(m, p) + ap(m) + (q > 1 ? (breakfast && !/egg|bacon|sausage/i.test(m.name) ? 0.9 : 0.45) : 0);
         if (a) { items.push(Object.assign({}, a, { qty: 1 })); pen += ap(a) * 0.5; if (complete && !/fries|chips|tots|wedges/i.test(a.name)) pen += 0.7;
           if (/fries|tots|chips|wedges|onion rings/i.test(a.name) && !/burger|sandwich|wings|tenders|fingers|hot dog|fish|wrap|sub\b|melt|slider|chicken patty/i.test(m.name)) pen += 0.6; }
         if (v) { items.push(Object.assign({}, v, { qty: 1 })); pen += ap(v) * 0.4; }
-        if (e) { if (e.id === m.id) continue; items.push(Object.assign({}, e, { qty: 1 })); pen += ap(e) * 0.4 + 0.05; }
+        if (e) { if (e.id === m.id) continue;
+          if (e.kind === "main") { if (q > 1 || complete) continue; const ek = likeKeys(e.name).filter((k) => PROTEIN_KEYS.includes(k)); if (ek.some((k) => mk.includes(k))) continue; const ec = cuisineOf(e.name); if (ec.length && mc0.length && !ec.some((c) => mc0.includes(c))) pen += 0.5; pen += 0.35; }
+          items.push(Object.assign({}, e, { qty: 1, role: e.kind === "main" ? "protein" : undefined })); pen += ap(e) * 0.4 + 0.05; }
         if (t) { if (breakfast && !/muffin|scone|croissant|danish|coffee cake|donut|doughnut|pastry|cinnamon roll|bar\b|oats/i.test(t.name)) continue; items.push(Object.assign({}, t, { qty: 1, role: "treat" })); pen += 0.15; }
         if (breakfast && v && !EGG_DISH.test(m.name)) pen += 0.6;
         if (breakfast && e && YOGURT.test(e.name) && YOGURT.test(m.name)) continue;
