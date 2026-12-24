@@ -4,6 +4,7 @@
   "name": "Brandeis University",
   "short": "Brandeis",
   "area": "Waltham, MA",
+  "tz": -5,
   "halls": [
    {
     "slug": "lower-usdan",
@@ -138,6 +139,7 @@
   "name": "MIT",
   "short": "MIT",
   "area": "Cambridge, MA",
+  "tz": -5,
   "halls": [
    {
     "slug": "the-howard-dining-hall-at-maseeh",
@@ -271,6 +273,7 @@
   "name": "Tufts University",
   "short": "Tufts",
   "area": "Medford, MA",
+  "tz": -5,
   "halls": [
    {
     "slug": "carmichael-dining-hall",
@@ -381,6 +384,7 @@
   "name": "University of Colorado Boulder",
   "short": "CU Boulder",
   "area": "Boulder, CO",
+  "tz": -7,
   "halls": [
    {
     "slug": "center-for-community",
@@ -605,6 +609,7 @@
   "name": "UCLA",
   "short": "UCLA",
   "area": "Los Angeles, CA",
+  "tz": -8,
   "halls": [
    {
     "slug": "bruin-plate",

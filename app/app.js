@@ -57,7 +57,7 @@
     saveLearn();
   }
   function hide(name) { const k = Planner.norm(name); if (!learn.hidden.includes(k)) learn.hidden.push(k); learn.scores[k] = Math.min(learn.scores[k] || 0, -2); saveLearn(); }
-  let index = null, day = null, dayState = null, plan = null;
+  let index = null, day = null, dayState = null, plan = null, cover = { meals: [], gaps: [], closed: [] };
   const cache = {};
 
   const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -312,6 +312,7 @@
     applySchoolColors(profile.school);
     plan = Planner.planDay(day, P(), dayState);
     rememberMains(plan);
+    cover = Planner.coverage(day, P(), school().halls);
     const t = plan.targets, today = todayISO();
     let eaten = { cal: 0, protein: 0 };
     plan.meals.forEach((m) => { if (m.eaten || m.outside) { eaten.cal += m.totals.cal; eaten.protein += m.totals.protein; } });
@@ -348,8 +349,9 @@
         </div>
       </section>
       <main class="wrap">
+        ${isDemo ? "" : diningAlert()}
         ${nudgeCard()}
-        ${plan.meals.map(mealCard).join("")}
+        ${mealCards()}
         ${plan.extras.length ? `<section class="extras"><h3>Other food today</h3><ul class="items">${plan.extras.map((x, i) => `<li class="it"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.note || "Logged by you")}</small></span><span class="num"><b>${r0(x.cal)} cal</b>${r0(x.protein)}g protein</span><button class="swap" data-rmextra="${i}" aria-label="Remove">✕</button></li>`).join("")}</ul></section>` : ""}
         <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:28px">Nutrition comes from ${esc(school().name)}'s posted dining menu. Always double-check allergens with dining staff.</p>
       </main>
@@ -374,13 +376,75 @@
     requestAnimationFrame(step);
   }
 
+  // ---------------- Hours, closures and "you can't eat every meal on campus" alerts ----------------
+  // The school's local time right now, as minutes after midnight (null when the selected day isn't today).
+  function nowMinutes() {
+    if (selected !== todayISO()) return null;
+    const tz = school().tz == null ? -5 : school().tz, d = new Date(Date.now() + tz * 3600000);
+    return d.getUTCHours() * 60 + d.getUTCMinutes();
+  }
+  function parseHours(h) {
+    const m = String(h || "").toLowerCase().replace(/\s+/g, "").match(/(\d{1,2})(?::(\d\d))?(am|pm)?[-–to]+(\d{1,2})(?::(\d\d))?(am|pm)/);
+    if (!m) return null;
+    const t = (hh, mm, ap) => ((+hh % 12) + (ap === "pm" ? 12 : 0)) * 60 + (+mm || 0);
+    const end = t(m[4], m[5], m[6]);
+    let start = t(m[1], m[2], m[3] || m[6]);
+    if (!m[3] && start > end) start -= 12 * 60; // "11-2pm" means 11am
+    return { start, end };
+  }
+  const fmtMin = (x) => { const h = Math.floor(x / 60), mm = x % 60; return `${h % 12 || 12}${mm ? ":" + String(mm).padStart(2, "0") : ""}${h >= 12 ? "pm" : "am"}`; };
+  function hourTag(m) {
+    const now = nowMinutes(), h = parseHours(m.hours);
+    if (now == null || !h || m.eaten || m.outside || m.exchange) return "";
+    if (now >= h.end) return `<span class="htag closed">Closed since ${fmtMin(h.end)}</span>`;
+    if (now < h.start) return `<span class="htag">Opens ${fmtMin(h.start)}</span>`;
+    if (h.end - now <= 45) return `<span class="htag soon">Closes ${fmtMin(h.end)}</span>`;
+    return `<span class="htag open">Open now</span>`;
+  }
+  function diningAlert() {
+    const gaps = cover.gaps.filter((g) => !plan.meals.some((m) => m.name === g && (m.locked || m.outside)));
+    const sc = school(), list = (a) => a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " and " + a[a.length - 1];
+    if (!gaps.length) {
+      const moved = plan.meals.filter((m) => m.fallback).map((m) => m.name.toLowerCase());
+      if (!cover.closed.length && !moved.length) return "";
+      return `<button class="hall-note" data-act="hours"><span><b>${cover.closed.length ? `Closed today: ${esc(list(cover.closed))}` : "Your usual halls are closed for " + list(moved)}</b>
+        <small>${moved.length && cover.closed.length ? `Your ${list(moved)} comes from a hall that's open instead. ` : ""}See today's hours</small></span></button>`;
+    }
+    const openNames = [...new Set(cover.meals.flatMap((m) => m.halls.map((h) => h.name)))];
+    const cafes = [...new Set(cover.meals.filter((m) => gaps.includes(m.name)).flatMap((m) => m.cafes.map((c) => c.name)))];
+    return `<section class="dining-alert" role="alert"><b>Heads up: you can't get ${list(gaps.map((g) => g.toLowerCase()))} at a ${esc(sc.short)} dining hall today.</b>
+      <p>${openNames.length ? `Only ${esc(list(openNames))} ${openNames.length === 1 ? "is" : "are"} open${cover.meals.filter((m) => m.halls.length).length ? ` (${list(cover.meals.filter((m) => m.halls.length).map((m) => m.name.toLowerCase()))})` : ""}.` : "Every dining hall is closed today."}
+      ${cafes.length ? `You can still use a swipe at ${esc(list(cafes))}.` : "Plan to eat off campus, or grab extra food at the meals that are open."} Log what you eat and PlatePlan will keep your totals right.</p>
+      <button class="mini" data-act="hours">See today's hours</button></section>`;
+  }
+  function gapCard(name) {
+    const meal = cover.meals.find((m) => m.name === name) || { cafes: [] };
+    return `<section class="meal gap" data-meal="${name}"><div class="meal-head"><div><h2>${name}</h2><div class="meal-where"><b>No dining hall is serving ${name.toLowerCase()} today</b></div></div></div>
+      <p class="ex-tip">${meal.cafes.length ? `Open for a swipe: ${esc(meal.cafes.map((c) => c.name).join(", "))}.` : "Nothing on campus is posting a menu for this meal."} Eat somewhere else and log it so your day stays on track.</p>
+      <div class="meal-actions">${meal.cafes.length ? `<button class="mini go" data-exch="${name}">${esc(exLabel())}</button>` : ""}<button class="mini ${meal.cafes.length ? "" : "go"}" data-log="${name}">Log what I ate</button></div></section>`;
+  }
+  function mealCards() {
+    const order = ["Breakfast", "Lunch", "Afternoon snack", "Dinner", "Evening snack"];
+    const gaps = cover.gaps.filter((g) => !plan.meals.some((m) => m.name === g));
+    return order.map((n) => { const m = plan.meals.find((x) => x.name === n); return m ? mealCard(m) : gaps.includes(n) ? gapCard(n) : ""; }).join("");
+  }
+  function openHours() {
+    const sc = school(), mine = new Set(profile.halls || []);
+    const rows = sc.halls.filter((h) => !h.kosher || (profile.diet || []).includes("kosher") || mine.has(h.slug)).map((h) => {
+      const loc = day.locations.find((l) => l.slug === h.slug);
+      const meals = ["Breakfast", "Lunch", "Dinner"].map((n) => { const m = loc && loc.meals.find((x) => x.name === n); return `<span class="${m ? "" : "off"}">${n}: ${m ? esc(m.hours || "open") : "closed"}</span>`; });
+      return `<div class="hrow ${loc ? "" : "shut"}"><b>${esc(h.name)}${h.exchange ? ` <small>${esc(exLabel())}</small>` : ""}</b>${loc ? `<div>${meals.join("")}</div>` : `<div><span class="off">Closed all day</span></div>`}</div>`;
+    });
+    openSheet(`<h2>Dining hours</h2><p class="hint">${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}, from ${esc(sc.short)}'s posted menus.</p><div class="hrows">${rows.join("")}</div>`, () => {});
+  }
+
   function mealCard(m) {
     if (m.empty) return `<section class="meal"><div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">Nothing matched your preferences here today.</div></div></div>
       <div class="meal-actions"><button class="mini" data-build="${m.name}">Build your own</button><button class="mini" data-menu="${m.name}">See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
     const ex = m.exchange && exchangeSpot(m.exchange);
     const where = m.outside ? `<b>Outside food</b>` : ex ? `<b>${esc(exLabel())} · ${esc(ex.name)}</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
     return `<section class="meal ${m.eaten || m.outside ? "eaten" : ""}" data-meal="${m.name}">
-      <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${m.built ? `<span class="built">${esc(m.built)}</span> · ` : ""}${where}</div></div>
+      <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${m.built ? `<span class="built">${esc(m.built)}</span> · ` : ""}${where} ${hourTag(m)}</div>${m.fallback ? `<div class="fallback-note">Your usual halls aren't serving ${m.name.toLowerCase()} today</div>` : ""}</div>
         <span class="pill">${m.totals.cal} cal · ${m.totals.protein}g</span></div>
       ${m.eaten || m.outside ? `<span class="stamp">${m.outside ? "LOGGED" : "ATE IT"}</span>` : ""}
       <ul class="items">${m.items.map((it, i) => `<li class="it" style="animation-delay:${0.1 + i * 0.05}s">
@@ -429,7 +493,8 @@
   const rangeTxt = (x) => x.range ? `${x.range[0]}–${x.range[1]}` : `~${x.est[0]}`;
   function openExchange(mealName) {
     const m = plan.meals.find((x) => x.name === mealName);
-    const target = m.target || m.totals;
+    const left = Math.max(plan.targets.cal - plan.totals.cal, 400), leftP = Math.max(plan.targets.protein - plan.totals.protein, 20);
+    const target = m ? (m.target || m.totals) : { cal: Math.min(left, plan.targets.cal * 0.4), protein: Math.min(leftP, plan.targets.protein * 0.4) };
     const list = exchanges().map((x) => {
       const live = x.slug && day.locations.some((l) => l.slug === x.slug && l.meals.some((mm) => mm.name === mealName));
       return Object.assign({}, x, { live });
@@ -473,6 +538,7 @@
     if (d.menu) { openMenu.slug = null; openMenu(d.menu); return; }
     if (d.act === "shuffle") { dayState.seed = (dayState.seed || 0) + 1; saveDay(); renderToday(false); toast("Fresh picks for the meals you haven't eaten"); return; }
     if (d.act === "log") { openLog(null); return; }
+    if (d.act === "hours") { openHours(); return; }
     if (d.log) { openLog(d.log); return; }
     if (d.eat) {
       const was = dayState.locked[d.eat] && dayState.locked[d.eat].eaten;
@@ -689,7 +755,8 @@
   ];
 
   function openLog(mealName) {
-    const slotOpts = [`<option value="">A snack (extra)</option>`].concat(plan.meals.map((m) => `<option value="${m.name}" ${m.name === mealName ? "selected" : ""}>Instead of ${m.name.toLowerCase()}</option>`)).join("");
+    const slotOpts = [`<option value="">A snack (extra)</option>`].concat(plan.meals.map((m) => `<option value="${m.name}" ${m.name === mealName ? "selected" : ""}>Instead of ${m.name.toLowerCase()}</option>`),
+      (cover.gaps || []).filter((g) => !plan.meals.some((m) => m.name === g)).map((g) => `<option value="${g}" ${g === mealName ? "selected" : ""}>As my ${g.toLowerCase()}</option>`)).join("");
     openSheet(`<h2>What did you eat?</h2><p class="hint">We'll subtract it and rebalance the rest of your day.</p>
       ${AI_URL ? `<div class="form"><label>Describe it in plain words<textarea id="ai-text" placeholder="a chicken shawarma wrap and a coke from the food truck"></textarea></label>
         <button class="btn dark" data-ai="1">Figure out the nutrition</button>
