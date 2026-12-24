@@ -10,7 +10,7 @@
   const isSnack = (n) => !!SNACK_SRC[n];
 
   // Words that mark an item as a topping or sauce, not something to plan a meal around.
-  const CONDIMENT = /\b(sauce|dressing|gravy|syrup|vinaigrette|ketchup|mustard|mayo|mayonnaise|pesto|aioli|salsa|pico de gallo|guacamole|hummus|tzatziki|relish|pickle|pickles|croutons|seasoning|cinnamon|sugar|butter|cream cheese|jam|jelly|spread|oil|vinegar|lettuce|romaine|greens|arugula|onions?|cheese crumbles|shredded .*cheese|parmesan|sliced .*cheese|american cheese|olives|crackers|chef's special|water|lemon|lime|raisins|seeds?|flax|granola|sprinkles|whipped)\b/i;
+  const CONDIMENT = /\b(alfredo|marinara|sauce|dressing|gravy|syrup|vinaigrette|ketchup|mustard|mayo|mayonnaise|pesto|aioli|salsa|pico de gallo|guacamole|hummus|tzatziki|relish|pickle|pickles|croutons|seasoning|cinnamon|sugar|butter|cream cheese|jam|jelly|spread|oil|vinegar|lettuce|romaine|greens|arugula|onions?|cheese crumbles|shredded .*cheese|parmesan|sliced .*cheese|american cheese|olives|crackers|chef's special|water|lemon|lime|raisins|seeds?|flax|granola|sprinkles|whipped)\b/i;
   const DESSERT = /\b(turnover|strudel|tart|eclair|cannoli|tiramisu|cheesecake|baklava|cookie|brownie|cake|cupcake|blondie|bar|pie|muffin|donut|doughnut|pudding|ice cream|cobbler|crisp|danish|pastry|scone|churro|croissant|cinnamon roll)s?\b/i;
 
   const HALAL_BAD = /\b(pork|bacon|ham|pepperoni|prosciutto|salami|chorizo|lard|gelatin|wine|beer|rum|bourbon|pancetta|carnitas)\b/i;
@@ -209,6 +209,7 @@
   function kind(it, station, mealName) {
     const n = it.name, cal = it.cal || 0, pro = it.protein || 0;
     if (DRINK.test(n) && !/smoothie bowl/i.test(n)) return "skip";
+    if (mealName !== "Breakfast" && mealName !== "Snack" && /bagel|english muffin|\btoast\b/i.test(n) && !/sandwich|melt|french toast/i.test(n)) return "skip";
     if (/\b(dip|spread|dressing|condiment|preserves|jam|jelly|compote|marmalade)\b/i.test(n) || /beverage|drinks?\b/i.test(station || "")) return "skip";
     const bar = BAR_STATION.test(station || "");
     if (mealName === "Snack") {
@@ -224,6 +225,8 @@
     if (YOGURT.test(n) && !/dressing|sauce|dip|tzatziki|cucumber/i.test(n)) return mealName === "Breakfast" ? "bmain" : "skip";
     if (DESSERT.test(n) && !MEAT.test(n) && !/breakfast bar|granola bar|salad bar|pot pie|shepherd/i.test(n)) return "treat";
     if (INGREDIENT.test(n.trim())) return "ing";
+    // a plain slice of cheese or a bagel isn't a side for a lunch or dinner plate
+    if (/^(sliced |shredded )?(pepper ?jack|provolone|swiss|cheddar|mozzarella|american|muenster|havarti|colby|gouda|feta|parmesan)( cheese)?( slices?)?$/i.test(n.trim())) return "ing";
     if (bar && !DISH.test(n) && !(mealName === "Breakfast" && (HOT_CEREAL.test(n) || /bagel/i.test(n)))) return "ing";
     if (SOUP.test(n) && !/dumpling|soup dumpling/i.test(n)) return (pro >= 18 && cal >= 300) || (/stew|chili/i.test(n) && MEAT.test(n) && cal >= 150) ? "main" : "soup";
     if (mealName === "Breakfast") {
@@ -484,7 +487,9 @@
     const mine = new Set(hallsFor(p, day));
     const serving = (m, ex) => day.locations.filter((l) => !!l.exchange === ex && l.meals.some((x) => x.name === m && x.stations && x.stations.length))
       .map((l) => ({ slug: l.slug, name: l.name, mine: mine.has(l.slug), hours: (l.meals.find((x) => x.name === m) || {}).hours || "" }));
-    const meals = expectedMeals(p).map((m) => ({ name: m, halls: serving(m, false), cafes: serving(m, true) }));
+    // skip a meal the school's menu feed never lists (e.g. no breakfast menus posted), so it isn't flagged as closed
+    const listed = (m) => !(schoolHalls || []).some((h) => h.menus) || (schoolHalls || []).some((h) => !h.menus || h.menus[m]);
+    const meals = expectedMeals(p).filter(listed).map((m) => ({ name: m, halls: serving(m, false), cafes: serving(m, true) }));
     const open = new Set(day.locations.map((l) => l.slug));
     const closed = (schoolHalls || []).filter((h) => !h.exchange && !open.has(h.slug)).map((h) => h.name);
     return { meals, gaps: meals.filter((m) => !m.halls.length).map((m) => m.name), closed };
@@ -571,7 +576,7 @@
     if (!open.length) return;
     const pools = new Map();
     for (const m of open) { const c = candidates(day, m.slug, m.name, profile); if (c) pools.set(m, c.items); }
-    for (let round = 0; round < 6; round++) {
+    for (let round = 0; round < 14; round++) {
       const t = tot(), gap = targets.cal - t.cal, pgap = targets.protein - t.protein;
       if (gap <= targets.cal * 0.04) return;
       let best = null;
@@ -588,9 +593,12 @@
           .filter((x) => !clash(x, m.items) && !(x.kind === "starch" && m.items.some((i) => i.kind === "starch"))
             && !(x.kind === "starch" && COMPLETE.test(main.name) && !FRY.test(x.name)))
           .map((x) => ({ m, add: x, qty: 1 }));
-        if (!snack && (main.qty || 1) === 1 && (canDouble(main) || (!bf && !COMPLETE.test(main.name) && !NEVER_DOUBLE.test(main.name) && !NEEDS_BUN.test(main.name) && !DESSERT.test(main.name) && (main.protein || 0) >= 15 && main.cal <= 550)) && main.cal <= gap * 1.25) opts.push({ m, bump: main });
+        // one more portion of the main: a second plain protein, or a third when portions are small (3 oz chicken breast)
+        const mq = main.qty || 1, plain = canDouble(main) || (!bf && !COMPLETE.test(main.name) && !NEVER_DOUBLE.test(main.name) && !NEEDS_BUN.test(main.name) && !DESSERT.test(main.name) && (main.protein || 0) >= 15 && main.cal <= 550);
+        if (!snack && plain && (mq === 1 || (mq === 2 && main.cal * 3 <= 650)) && main.cal <= gap * 1.25) opts.push({ m, bump: main });
         // a second serving of a side you already have (rice, potatoes, fruit), never of the main
-        for (const it of m.items.slice(1)) if ((it.qty || 1) === 1 && ["starch", "fruit", "veg"].includes(it.kind) && it.cal >= 80 && it.cal <= gap * 1.25) opts.push({ m, bump: it });
+        for (const it of m.items.slice(1)) { const q = it.qty || 1;
+          if (["starch", "fruit", "veg", "bmeat"].includes(it.kind) && it.cal >= 60 && it.cal <= gap * 1.25 && q === 1) opts.push({ m, bump: it }); }
         for (const o of opts) {
           const cal = o.bump ? o.bump.cal : o.add.cal, pro = o.bump ? o.bump.protein || 0 : o.add.protein || 0;
           let sc = Math.abs(gap - cal) / targets.cal + size * 0.04 + rand() * 0.03;
@@ -601,7 +609,7 @@
         }
       }
       if (!best) return;
-      if (best.bump) best.bump.qty = 2;
+      if (best.bump) best.bump.qty = (best.bump.qty || 1) + 1;
       else best.m.items.push(Object.assign({}, best.add, { qty: 1, role: best.add.kind === "fruit" ? "side" : "side" }));
       best.m.totals = totals(best.m.items);
     }

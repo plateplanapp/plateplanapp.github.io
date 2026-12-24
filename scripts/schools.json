@@ -132,7 +132,7 @@
    }
   ],
   "exchangeLabel": "Meal exchange",
-  "exchangeHint": "Use a swipe at a Brandeis caf\u00e9 instead. PlatePlan plans the rest of your day around it."
+  "exchangeHint": "Use a swipe at a Brandeis café instead. PlatePlan plans the rest of your day around it."
  },
  {
   "id": "mit",
@@ -169,7 +169,7 @@
    }
   ],
   "exchangeLabel": "Dining Dollars",
-  "exchangeHint": "Spend Dining Dollars at an MIT caf\u00e9 instead of a dining hall. These spots don't post nutrition, so numbers are rough estimates.",
+  "exchangeHint": "Spend Dining Dollars at an MIT café instead of a dining hall. These spots don't post nutrition, so numbers are rough estimates.",
   "exchanges": [
    {
     "id": "argana",
@@ -238,7 +238,7 @@
    {
     "id": "100main",
     "name": "100 Main Marketplace (Sloan)",
-    "combo": "Hot entr\u00e9es, grill and salad bar",
+    "combo": "Hot entrées, grill and salad bar",
     "est": [
      700,
      30
@@ -253,13 +253,13 @@
    },
    {
     "id": "forbes",
-    "name": "Forbes Family Caf\u00e9 (Stata)",
-    "combo": "Grill, deli, salads and hot entr\u00e9es",
+    "name": "Forbes Family Café (Stata)",
+    "combo": "Grill, deli, salads and hot entrées",
     "est": [
      700,
      30
     ],
-    "tip": "A deli sandwich on whole wheat or a hot entr\u00e9e with veggies.",
+    "tip": "A deli sandwich on whole wheat or a hot entrée with veggies.",
     "range": [
      500,
      900,
@@ -317,7 +317,7 @@
    },
    {
     "slug": "kindlevan-cafe",
-    "name": "Kindlevan Caf\u00e9",
+    "name": "Kindlevan Café",
     "exchange": true,
     "menus": {
      "Breakfast": "daily",
@@ -326,8 +326,8 @@
     }
    }
   ],
-  "exchangeLabel": "Swipe at a caf\u00e9",
-  "exchangeHint": "Use a meal swipe's cash value at a Tufts caf\u00e9 instead (about $9 at breakfast, $16 at lunch, $17 at dinner).",
+  "exchangeLabel": "Swipe at a café",
+  "exchangeHint": "Use a meal swipe's cash value at a Tufts café instead (about $9 at breakfast, $16 at lunch, $17 at dinner).",
   "exchanges": [
    {
     "id": "hodgdon",
@@ -348,7 +348,7 @@
    },
    {
     "id": "kindlevan",
-    "name": "Kindlevan Caf\u00e9",
+    "name": "Kindlevan Café",
     "combo": "Sandwiches, salads, coffee and pastries, up to your swipe's value",
     "slug": "kindlevan-cafe",
     "est": [
@@ -500,7 +500,7 @@
    },
    {
     "slug": "seec",
-    "name": "SEEC Caf\u00e9",
+    "name": "SEEC Café",
     "exchange": true,
     "menus": {
      "Breakfast": "seec-student-order-ahead",
@@ -557,7 +557,7 @@
    },
    {
     "id": "seec",
-    "name": "SEEC Caf\u00e9",
+    "name": "SEEC Café",
     "combo": "Order-ahead rice and noodle bowls",
     "slug": "seec",
     "est": [
@@ -633,12 +633,12 @@
    },
    {
     "slug": "bruin-cafe",
-    "name": "Bruin Caf\u00e9",
+    "name": "Bruin Café",
     "exchange": true
    },
    {
     "slug": "cafe-1919",
-    "name": "Caf\u00e9 1919",
+    "name": "Café 1919",
     "exchange": true
    },
    {
@@ -673,14 +673,14 @@
    {
     "id": "togo",
     "name": "To-Go Lunch",
-    "combo": "An entr\u00e9e, two sides and a canned drink. Pick it up 7 to 11am on weekdays at Bruin Caf\u00e9, Bruin Plate, The Drey or The Study",
+    "combo": "An entrée, two sides and a canned drink. Pick it up 7 to 11am on weekdays at Bruin Café, Bruin Plate, The Drey or The Study",
     "range": [
      550,
      950,
      25,
      40
     ],
-    "tip": "Pick a grilled protein entr\u00e9e and fruit or salad as your sides. Grab water instead of soda.",
+    "tip": "Pick a grilled protein entrée and fruit or salad as your sides. Grab water instead of soda.",
     "est": [
      750,
      32
@@ -688,7 +688,7 @@
    },
    {
     "id": "bcafe",
-    "name": "Bruin Caf\u00e9",
+    "name": "Bruin Café",
     "combo": "Sandwiches, salads, bowls and grab-and-go",
     "slug": "bruin-cafe",
     "range": [
@@ -739,7 +739,7 @@
    },
    {
     "id": "cafe1919",
-    "name": "Caf\u00e9 1919",
+    "name": "Café 1919",
     "combo": "Pizzette, panini and Italian salads",
     "slug": "cafe-1919",
     "range": [
@@ -836,6 +836,401 @@
      680,
      28
     ]
+   }
+  ]
+ },
+ {
+  "id": "yale",
+  "name": "Yale University",
+  "short": "Yale",
+  "area": "New Haven, CT",
+  "tz": -5,
+  "source": "nutrislice",
+  "sub": "yalehospitality",
+  "halls": [
+   {
+    "slug": "benjamin-franklin-college",
+    "name": "Benjamin Franklin",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "berkeley-college",
+    "name": "Berkeley",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "branford-college",
+    "name": "Branford",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "davenport-college",
+    "name": "Davenport",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "ezra-stiles-college",
+    "name": "Ezra Stiles",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "hopper-college",
+    "name": "Grace Hopper",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "jonathan-edwards-college",
+    "name": "Jonathan Edwards",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "morse-college",
+    "name": "Morse",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "pauli-murray-college",
+    "name": "Pauli Murray",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "pierson-college",
+    "name": "Pierson",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "saybrook-college",
+    "name": "Saybrook",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "silliman-college",
+    "name": "Silliman",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "timothy-dwight-college",
+    "name": "Timothy Dwight",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "trumbull-college",
+    "name": "Trumbull",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   }
+  ]
+ },
+ {
+  "id": "indiana",
+  "name": "Indiana University Bloomington",
+  "short": "IU",
+  "aka": "indiana iu hoosiers bloomington",
+  "area": "Bloomington, IN",
+  "tz": -5,
+  "source": "nutrislice",
+  "sub": "indiana-dining",
+  "halls": [
+   {
+    "slug": "forest-dining-hall",
+    "name": "Forest",
+    "menus": {
+     "Lunch": [
+      "caliente|Caliente",
+      "scratch-cafe|Scratch Cafe",
+      "stone-grill-2|Stone Grill",
+      "spice-road-2|Spice Road",
+      "medley-2|Medley",
+      "just-desserts|Desserts"
+     ],
+     "Dinner": [
+      "caliente|Caliente",
+      "scratch-cafe|Scratch Cafe",
+      "stone-grill-2|Stone Grill",
+      "spice-road-2|Spice Road",
+      "medley-2|Medley",
+      "just-desserts|Desserts"
+     ]
+    }
+   },
+   {
+    "slug": "wright-eatery",
+    "name": "Wright",
+    "menus": {
+     "Lunch": [
+      "wright-worry-free|Worry Free",
+      "wright-potato-bar-2|Potato Bar",
+      "wright-medley|Medley",
+      "wright-slice|Slice",
+      "spice-road-3|Spice Road",
+      "wright-stone-grill|Stone Grill"
+     ],
+     "Dinner": [
+      "wright-worry-free|Worry Free",
+      "wright-potato-bar-2|Potato Bar",
+      "wright-medley|Medley",
+      "wright-slice|Slice",
+      "spice-road-3|Spice Road",
+      "wright-stone-grill|Stone Grill"
+     ]
+    }
+   },
+   {
+    "slug": "mcnutt-dining-hall",
+    "name": "McNutt",
+    "menus": {
+     "Lunch": [
+      "lunch",
+      "mcnutt-caliente|Caliente",
+      "slice-2|Slice",
+      "medley|Medley",
+      "free-from|Free From"
+     ],
+     "Dinner": [
+      "mcnutt-caliente|Caliente",
+      "slice-2|Slice",
+      "medley|Medley",
+      "free-from|Free From"
+     ]
+    }
+   },
+   {
+    "slug": "goodbody-hall-eatery",
+    "name": "Goodbody",
+    "menus": {
+     "Lunch": [
+      "grill|Grill",
+      "hot-bar|Hot Bar",
+      "cold-bar|Cold Bar"
+     ],
+     "Dinner": [
+      "grill|Grill",
+      "hot-bar|Hot Bar",
+      "cold-bar|Cold Bar"
+     ]
+    }
+   }
+  ]
+ },
+ {
+  "id": "unh",
+  "name": "University of New Hampshire",
+  "short": "UNH",
+  "area": "Durham, NH",
+  "tz": -5,
+  "source": "nutrislice",
+  "sub": "unh",
+  "halls": [
+   {
+    "slug": "holloway-commons-dining",
+    "name": "Holloway Commons",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "philbrook-dining-hall",
+    "name": "Philbrook",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   }
+  ]
+ },
+ {
+  "id": "wisconsin",
+  "name": "University of Wisconsin–Madison",
+  "short": "UW–Madison",
+  "aka": "wisconsin uw madison badgers",
+  "area": "Madison, WI",
+  "tz": -6,
+  "source": "nutrislice",
+  "sub": "wisc-housingdining",
+  "halls": [
+   {
+    "slug": "carsons-market",
+    "name": "Carson's Market",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "four-lakes-market",
+    "name": "Four Lakes Market",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "gordon-avenue-market",
+    "name": "Gordon Avenue Market",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "lizs-market",
+    "name": "Liz's Market",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   },
+   {
+    "slug": "rhetas-market",
+    "name": "Rheta's Market",
+    "menus": {
+     "Breakfast": "breakfast",
+     "Lunch": "lunch",
+     "Dinner": "dinner"
+    }
+   }
+  ]
+ },
+ {
+  "id": "vassar",
+  "name": "Vassar College",
+  "short": "Vassar",
+  "area": "Poughkeepsie, NY",
+  "tz": -5,
+  "source": "bonappetit",
+  "host": "vassar.cafebonappetit.com",
+  "halls": [
+   {
+    "slug": "gordon",
+    "name": "Gordon Commons"
+   }
+  ]
+ },
+ {
+  "id": "carleton",
+  "name": "Carleton College",
+  "short": "Carleton",
+  "area": "Northfield, MN",
+  "tz": -6,
+  "source": "bonappetit",
+  "host": "carleton.cafebonappetit.com",
+  "halls": [
+   {
+    "slug": "burton",
+    "name": "Burton"
+   },
+   {
+    "slug": "east-hall",
+    "name": "East Hall"
+   }
+  ]
+ },
+ {
+  "id": "stolaf",
+  "name": "St. Olaf College",
+  "short": "St. Olaf",
+  "aka": "saint olaf",
+  "area": "Northfield, MN",
+  "tz": -6,
+  "source": "bonappetit",
+  "host": "stolaf.cafebonappetit.com",
+  "halls": [
+   {
+    "slug": "stav-hall",
+    "name": "Stav Hall"
+   }
+  ]
+ },
+ {
+  "id": "macalester",
+  "name": "Macalester College",
+  "short": "Macalester",
+  "aka": "mac",
+  "area": "St. Paul, MN",
+  "tz": -6,
+  "source": "bonappetit",
+  "host": "macalester.cafebonappetit.com",
+  "halls": [
+   {
+    "slug": "cafe-mac",
+    "name": "Café Mac"
+   }
+  ]
+ },
+ {
+  "id": "georgefox",
+  "name": "George Fox University",
+  "short": "George Fox",
+  "area": "Newberg, OR",
+  "tz": -8,
+  "source": "bonappetit",
+  "host": "georgefox.cafebonappetit.com",
+  "halls": [
+   {
+    "slug": "canyon-commons",
+    "name": "Canyon Commons"
    }
   ]
  }

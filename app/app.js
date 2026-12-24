@@ -100,7 +100,18 @@
   const STYLES = [["healthy", "Healthy only"], ["nofried", "No fried food"], ["lowsodium", "Low sodium"], ["lowsugar", "Low sugar"], ["veggies", "Extra veggies"]];
   const PLAN_STYLES = [["balanced", "Balanced"], ["protein", "Max protein"], ["simple", "Fewest dishes"], ["veggie", "Veggie-forward"]];
   // Schools come from data/schools.json (built by the menu reader).
-  let SCHOOLS = [];
+  let SCHOOLS = [], schoolQ = "";
+  // Filter the school list as you type, without re-rendering (so the keyboard stays up).
+  function filterSchools() {
+    const q = schoolQ.trim().toLowerCase().replace(/[^a-z0-9 ]/g, "");
+    let shown = 0;
+    document.querySelectorAll(".choices.schools [data-school]").forEach((b) => {
+      const hit = !q || q.split(/\s+/).every((w) => b.dataset.find.replace(/[^a-z0-9 ]/g, "").includes(w));
+      b.hidden = !hit; if (hit) shown++;
+    });
+    const none = document.querySelector(".school-none"); if (none) none.hidden = shown > 0;
+  }
+  document.addEventListener("input", (e) => { if (e.target.id === "school-q") { schoolQ = e.target.value; filterSchools(); } });
   const schoolOf = (id) => SCHOOLS.find((x) => x.id === id) || SCHOOLS[0] || { id: "brandeis", name: "Brandeis University", short: "Brandeis", halls: [] };
   const school = () => schoolOf((profile && profile.school) || "brandeis");
   const defaultHalls = (sc) => sc.halls.filter((h) => !h.kosher && !h.exchange).map((h) => h.slug);
@@ -139,7 +150,9 @@
       canNext = !!draft.school;
       body = `<div class="step"><div class="kicker">${kick()}</div><h1>Where do you <em>go to school?</em></h1>
         <p class="sub">We read your dining halls' menus every morning.</p>
-        <div class="choices schools">${SCHOOLS.map((x) => `<button class="choice ${draft.school === x.id ? "on" : ""}" data-school="${x.id}"><span><b>${esc(x.name)}</b><small>${esc(x.area || "")}${x.days ? "" : " · menus coming soon"}</small></span></button>`).join("")}</div></div>`;
+        <input class="school-search" type="search" id="school-q" placeholder="Search for your school" autocomplete="off" value="${esc(schoolQ)}">
+        <div class="choices schools">${SCHOOLS.slice().sort((a, b) => a.name.localeCompare(b.name)).map((x) => `<button class="choice ${draft.school === x.id ? "on" : ""}" data-school="${x.id}" data-find="${esc([x.name, x.short, x.area, x.aka].filter(Boolean).join(" ").toLowerCase())}"><span><b>${esc(x.name)}</b><small>${esc(x.area || "")}${x.days ? "" : " · menus coming soon"}</small></span></button>`).join("")}
+        <p class="school-none" hidden>PlatePlan isn't at that school yet. We're adding more schools all the time.</p></div></div>`;
     } else if (s === "goal") {
       canNext = !!draft.goal;
       body = `<div class="step"><div class="kicker">${kick()}</div><h1>What's the <em>goal?</em></h1>
@@ -199,6 +212,7 @@
       <div class="ob-body">${body}</div>
       <div class="ob-nav">${stepIx >= 0 ? `<button class="btn ghost" data-act="back" aria-label="Back">←</button>` : ""}
       <button class="btn" data-act="next" ${canNext ? "" : "disabled"}>${stepIx === -1 ? "Let's go →" : last ? "Build my plan" : "Next →"}</button></div></section>`;
+    if (s === "school") filterSchools();
   }
 
   function readBodyFields() {
