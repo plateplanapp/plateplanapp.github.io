@@ -349,7 +349,7 @@
         </div>
       </section>
       <main class="wrap">
-        ${isDemo ? "" : diningAlert()}
+        ${isDemo ? "" : diningAlert()}${shortNote()}
         ${nudgeCard()}
         ${mealCards()}
         ${plan.extras.length ? `<section class="extras"><h3>Other food today</h3><ul class="items">${plan.extras.map((x, i) => `<li class="it"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.note || "Logged by you")}</small></span><span class="num"><b>${r0(x.cal)} cal</b>${r0(x.protein)}g protein</span><button class="swap" data-rmextra="${i}" aria-label="Remove">✕</button></li>`).join("")}</ul></section>` : ""}
@@ -416,6 +416,16 @@
       <p>${openNames.length ? `Only ${esc(list(openNames))} ${openNames.length === 1 ? "is" : "are"} open${cover.meals.filter((m) => m.halls.length).length ? ` (${list(cover.meals.filter((m) => m.halls.length).map((m) => m.name.toLowerCase()))})` : ""}.` : "Every dining hall is closed today."}
       ${cafes.length ? `You can still use a swipe at ${esc(list(cafes))}.` : "Plan to eat off campus, or grab extra food at the meals that are open."} Log what you eat and PlatePlan will keep your totals right.</p>
       <button class="mini" data-act="hours">See today's hours</button></section>`;
+  }
+  // When today's menus can't reach your goal even with extra sides, say so and point to snacks or logging.
+  function shortNote() {
+    if (cover.gaps.length) return "";
+    const short = plan.targets.cal - plan.totals.cal;
+    if (short < plan.targets.cal * 0.08) return "";
+    const noSnacks = !Number(profile.snacks);
+    return `<div class="short-note"><b>This plan is about ${Math.round(short / 10) * 10} cal under your goal.</b>
+      <span>Today's menus don't have enough that fits your ${noSnacks ? "meals" : "meals and snacks"}. ${noSnacks ? "Turn on a snack in Settings, or log" : "Log"} something extra like a protein shake, a bagel or a granola bar.</span>
+      <div class="meal-actions">${noSnacks ? `<button class="mini go" data-act="addsnack">Add a snack</button>` : ""}<button class="mini" data-act="log">Log something extra</button></div></div>`;
   }
   function gapCard(name) {
     const meal = cover.meals.find((m) => m.name === name) || { cafes: [] };
@@ -609,6 +619,7 @@
     if (d.act === "shuffle") { dayState.seed = (dayState.seed || 0) + 1; saveDay(); renderToday(false); toast("Fresh picks for the meals you haven't eaten"); return; }
     if (d.act === "log") { openLog(null); return; }
     if (d.act === "hours") { openHours(); return; }
+    if (d.act === "addsnack") { profile.snacks = "1"; store.set("profile", profile); renderToday(false); toast("Added an afternoon snack to your plan"); return; }
     if (d.log) { openLog(d.log); return; }
     if (d.eat) {
       const was = dayState.locked[d.eat] && dayState.locked[d.eat].eaten;
