@@ -478,20 +478,35 @@
     });
   }
 
+  // Which meals of the day can actually be eaten on campus, and where.
+  function expectedMeals(p) { return ["Breakfast", "Lunch", "Dinner"].filter((m) => !(m === "Breakfast" && Number((p || {}).mealsPerDay) === 2)); }
+  function coverage(day, p, schoolHalls) {
+    const mine = new Set(hallsFor(p, day));
+    const serving = (m, ex) => day.locations.filter((l) => !!l.exchange === ex && l.meals.some((x) => x.name === m && x.stations && x.stations.length))
+      .map((l) => ({ slug: l.slug, name: l.name, mine: mine.has(l.slug), hours: (l.meals.find((x) => x.name === m) || {}).hours || "" }));
+    const meals = expectedMeals(p).map((m) => ({ name: m, halls: serving(m, false), cafes: serving(m, true) }));
+    const open = new Set(day.locations.map((l) => l.slug));
+    const closed = (schoolHalls || []).filter((h) => !h.exchange && !open.has(h.slug)).map((h) => h.name);
+    return { meals, gaps: meals.filter((m) => !m.halls.length).map((m) => m.name), closed };
+  }
+
   // state: { seed, locked: { Breakfast: {items, slug?, outside?} ... } }
   // Locked meals (eaten, swapped or replaced by outside food) keep their items;
   // the rest are re-planned to fit what's left of the day's targets.
   function planDay(day, profile, state) {
     state = state || {};
     const targets = calcTargets(profile);
-    const names = mealNames(day, profile);
     const locked = state.locked || {};
+    const base = mealNames(day, profile);
+    const names = MEAL_ORDER.filter((n) => base.includes(n) || locked[n]); // a meal you logged still shows even if no hall served it
     const extras = state.extras || [];
     let usedCal = 0, usedPro = 0, freeShare = 0;
     for (const n of names) {
       if (locked[n]) { const t = totals(locked[n].items); usedCal += t.cal; usedPro += t.protein; }
       else freeShare += MEAL_SHARE[n];
     }
+    // meals no hall serves today still get their share (you'll eat them somewhere), so one open meal isn't stuffed with the whole day
+    for (const n of expectedMeals(profile)) if (!names.includes(n)) freeShare += MEAL_SHARE[n];
     const ex = totals(extras);
     usedCal += ex.cal; usedPro += ex.protein;
     const leftCal = Math.max(targets.cal - usedCal, 0), leftPro = Math.max(targets.protein - usedPro, 0);
@@ -522,9 +537,20 @@
         if (r) r.score -= Math.max(-3, Math.min(3, (((profile.learned || {}).halls || {})[slug]) || 0)) * 0.15; // halls you actually go to
         if (r && (!best || r.score < best.score)) best = Object.assign(r, { slug, hall: c.loc.name, hours: c.meal.hours });
       }
+      if (!best) {
+        // your usual halls aren't serving this meal: use any other open hall instead of leaving it empty
+        const others = day.locations.filter((l) => !l.exchange && !halls.includes(l.slug) && (!l.kosher || (profile.diet || []).includes("kosher"))).map((l) => l.slug);
+        for (const slug of others) {
+          const c = candidates(day, slug, n, profile);
+          if (!c || c.items.length < 2) continue;
+          c.items.avoid = eatenToday; c.items.used = usedKinds;
+          const r = bestCombo(c.items, target, rand, profile.treats !== false && !treatUsed, profile);
+          if (r && (!best || r.score < best.score)) best = Object.assign(r, { slug, hall: c.loc.name, hours: c.meal.hours, fallback: true });
+        }
+      }
       if (best && best.items.some((i) => i.role === "treat")) treatUsed = true;
       if (best) { (isSnack(n) ? best.items : best.items.slice(0, 1)).forEach((i) => eatenToday.add(norm(i.name))); if (!isSnack(n)) markUsed(best.items[0].name); }
-      if (best) meals.push({ name: n, slug: best.slug, hall: best.hall, hours: best.hours, items: best.items, totals: totals(best.items), target: { cal: Math.round(target.cal), protein: Math.round(target.protein) }, snack: isSnack(n) });
+      if (best) meals.push({ name: n, slug: best.slug, hall: best.hall, hours: best.hours, items: best.items, totals: totals(best.items), target: { cal: Math.round(target.cal), protein: Math.round(target.protein) }, snack: isSnack(n), fallback: !!best.fallback });
       else meals.push({ name: n, slug: null, hall: "", hours: "", items: [], totals: totals([]), empty: true, snack: isSnack(n) });
     }
     const all = meals.flatMap((m) => m.items).concat(extras);
@@ -572,7 +598,7 @@
       .slice(0, 12);
   }
 
-  const api = { mealTraits, exchangeMeal, isSnack, MEAL_SHARE, likeKeys, kind, buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
+  const api = { coverage, expectedMeals, mealTraits, exchangeMeal, isSnack, MEAL_SHARE, likeKeys, kind, buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Planner = api;
 })(this);
