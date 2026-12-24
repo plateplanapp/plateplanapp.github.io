@@ -521,7 +521,7 @@
         const l = locked[n];
         const loc = l.slug && day.locations.find((x) => x.slug === l.slug);
         const meal = loc && loc.meals.find((m) => m.name === n);
-        meals.push({ name: n, slug: l.slug || null, hall: l.place || (loc ? loc.name : l.outside ? "Outside food" : ""), hours: meal ? meal.hours : "", items: l.items, totals: totals(l.items), locked: true, eaten: !!l.eaten, outside: !!l.outside, built: l.built || null, exchange: l.exchange || null, snack: isSnack(n) });
+        meals.push({ name: n, slug: l.slug || null, hall: l.place || (loc ? loc.name : l.outside ? "Outside food" : ""), hours: meal ? meal.hours : "", items: l.items, totals: totals(l.items), locked: true, eaten: !!l.eaten, logged: !!l.logged, outside: !!l.outside, built: l.built || null, exchange: l.exchange || null, snack: isSnack(n) });
         continue;
       }
       const share = MEAL_SHARE[n] / (freeShare || 1);

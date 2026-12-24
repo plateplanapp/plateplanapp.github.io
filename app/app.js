@@ -452,11 +452,13 @@
         <span class="nm"><b>${esc(it.name)}</b><small>${esc(it.serving || it.note || "")}${it.station ? " · " + esc(it.station) : ""}</small></span>
         <span class="num">${it.range ? `<b>${it.range[0]}–${it.range[1]}</b>${it.range[2]}–${it.range[3]}g pro` : `<b>${r0(it.cal * (it.qty || 1))}</b>${r0(it.protein * (it.qty || 1))}g pro`}</span>
         ${m.eaten || m.outside || (ex && !ex.slug) ? "" : `<button class="swap" data-swap="${m.name}|${i}">Swap</button>`}</li>`).join("")}</ul>
-      ${ex ? `<p class="ex-tip">${esc(ex.combo)}.${ex.slug ? "" : " Calories depend on what you pick, so we count the middle of the range. Log what you actually got for exact numbers."}<br>${esc(ex.tip)}</p>` : ""}
+      ${ex && !m.logged ? `<p class="ex-tip">${esc(ex.combo)}.${ex.slug ? "" : " Calories depend on what you pick, so for now we count the middle of the range. After you eat, tap the button and pick what you got for an exact count."}<br>${esc(ex.tip)}</p>` : ""}
       <div class="meal-actions">
         ${m.outside ? `<button class="mini" data-undo="${m.name}">Undo</button>` :
+          ex && m.logged ? `<button class="mini" data-swipelog="${m.name}">Edit what I got</button><button class="mini" data-undo="${m.name}">Undo</button>` :
           m.eaten ? `<button class="mini done" data-eat="${m.name}">✓ Ate it</button>` :
-          ex ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">Log what I got</button><button class="mini" data-undo="${m.name}">Back to dining hall</button>` :
+          ex && !ex.slug ? `<button class="mini go" data-swipelog="${m.name}">I ate here</button><button class="mini" data-undo="${m.name}">Back to dining hall</button>` :
+          ex ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-swipelog="${m.name}">I got something else</button><button class="mini" data-undo="${m.name}">Back to dining hall</button>` :
           m.snack ? `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-log="${m.name}">Ate something else</button>` :
           `<button class="mini go" data-eat="${m.name}">I ate this</button><button class="mini" data-change="${m.name}">Change meal</button>`}
       </div></section>`;
@@ -516,6 +518,74 @@
     });
   }
 
+  // ---------------- "What did you get?" for swipes with only a calorie range ----------------
+  // Common café items with typical calories and protein. The sheet shows the ones that fit the spot.
+  const PICKS = [
+    ["main", "Grilled chicken sandwich", 520, 38, /sandwich|grill|deli/], ["main", "Turkey sandwich", 450, 28, /sandwich|deli|grab/],
+    ["main", "Burger", 700, 35, /burger|grill/], ["main", "Chicken tenders (4)", 500, 30, /grill|chicken|late/],
+    ["main", "Burrito", 900, 40, /burrito|mexican|taco/], ["main", "Burrito bowl", 650, 40, /burrito|bowl|mexican/],
+    ["main", "Tacos (2)", 420, 22, /taco|mexican/], ["main", "Rice bowl with chicken", 650, 38, /bowl|rice|korean|wok|asian/],
+    ["main", "Noodle bowl", 700, 28, /noodle|wok|asian|bowl/], ["main", "Grain bowl", 600, 30, /grain|bowl|lemon|mediterranean/],
+    ["main", "Shawarma or falafel wrap", 650, 32, /shawarma|falafel|mediterranean|wrap/], ["main", "Chicken wrap", 600, 35, /wrap|grab/],
+    ["main", "Salad with chicken", 420, 32, /salad/], ["main", "Pizza slice", 300, 13, /pizza|pizzette/], ["main", "Panini", 600, 30, /panin/],
+    ["main", "Wings (6)", 540, 36, /wing/], ["main", "Hot entrée plate", 650, 35, /entr|plate|skillet/],
+    ["main", "Egg and cheese sandwich", 450, 20, /egg|breakfast|bagel|dunkin|einstein/], ["main", "Bagel with cream cheese", 450, 13, /bagel/],
+    ["main", "Breakfast burrito", 650, 28, /breakfast/], ["main", "Yogurt parfait", 300, 12, /parfait|yogurt|caf|grab/], ["main", "Pastry", 400, 6, /pastr|coffee|caf/],
+    ["side", "Chips", 150, 2], ["side", "Fries", 380, 4], ["side", "Fruit cup", 80, 1], ["side", "Side salad", 100, 3], ["side", "Cookie", 220, 2], ["side", "Soup (cup)", 180, 8],
+    ["drink", "Water", 0, 0], ["drink", "Can of soda", 140, 0], ["drink", "Fountain soda (large)", 280, 0], ["drink", "Juice", 200, 2],
+    ["drink", "Latte (16oz)", 190, 12], ["drink", "Iced coffee", 80, 1], ["drink", "Sports drink", 130, 0],
+  ];
+  function openSwipeLog(mealName) {
+    const lk = dayState.locked[mealName] || {}, x = exchangeSpot(lk.exchange) || {};
+    const words = `${x.name || ""} ${x.combo || ""} ${x.tip || ""}`.toLowerCase();
+    const mains = PICKS.filter((p) => p[0] === "main" && p[4].test(words));
+    const show = (mains.length >= 3 ? mains : PICKS.filter((p) => p[0] === "main")).concat(PICKS.filter((p) => p[0] !== "main"));
+    let order = lk.logged ? lk.items.map((it) => ({ name: it.name, cal: it.cal, protein: it.protein })) : [];
+    const pane = (k, t) => `<p class="pick-h">${t}</p><div class="quick">${show.map((p, i) => p[0] === k ? `<button data-pk="${i}">${esc(p[1])}</button>` : "").join("")}</div>`;
+    openSheet(`<h2>What did you get at ${esc(x.name || "the café")}?</h2>
+      <p class="hint">Tap everything you got. We'll swap the calorie range for an exact count.</p>
+      ${AI_URL ? `<div class="form sw-ai"><label>Or describe it<textarea id="ai-text" placeholder="chicken bacon ranch panini, sour cream chips and a lemonade"></textarea></label><button class="btn dark" data-swai="1">Add it</button></div>` : ""}
+      ${pane("main", "Main")}${pane("side", "Side")}${pane("drink", "Drink")}
+      <details class="sw-own"><summary>Something else</summary><div class="form"><label>Food<input id="sw-name" placeholder="Turkey club"></label>
+        <div class="two"><label>Calories<input id="sw-cal" inputmode="numeric" placeholder="550"></label><label>Protein (g)<input id="sw-pro" inputmode="numeric" placeholder="30"></label></div>
+        <button class="btn dark" data-swadd="1">Add it</button></div></details>
+      <p class="pick-h">Your order</p><div id="sw-order"></div>
+      <button class="btn pop" data-swsave="1" id="sw-save">Save</button>`, async (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.dataset.pk != null) { const p = show[+b.dataset.pk]; order.push({ name: p[1], cal: p[2], protein: p[3] }); draw(); return; }
+      if (b.dataset.rm != null) { order.splice(+b.dataset.rm, 1); draw(); return; }
+      if (b.dataset.swadd) {
+        const name = $("#sw-name").value.trim(), cal = parseFloat($("#sw-cal").value), pro = parseFloat($("#sw-pro").value) || 0;
+        if (!name || !(cal >= 0)) { toast("Add a name and calories"); return; }
+        order.push({ name, cal, protein: pro }); $("#sw-name").value = $("#sw-cal").value = $("#sw-pro").value = ""; draw(); return;
+      }
+      if (b.dataset.swai) {
+        const text = $("#ai-text").value.trim(); if (!text) return;
+        b.disabled = true; b.textContent = "Thinking…";
+        try {
+          const r = await fetch(AI_URL + "/estimate", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+          const j = await r.json(); if (!r.ok) throw new Error(j.error || "failed");
+          order.push({ name: j.name, cal: Math.round(j.cal), protein: Math.round(j.protein) }); $("#ai-text").value = ""; draw();
+        } catch (err) { toast("Couldn't estimate that. Tap the items instead."); }
+        b.disabled = false; b.textContent = "Add it"; return;
+      }
+      if (b.dataset.swsave) {
+        if (!order.length) { toast("Tap what you got first"); return; }
+        dayState.locked[mealName] = { exchange: lk.exchange, place: lk.place, slug: lk.slug, eaten: true, logged: true,
+          items: order.map((o) => ({ name: o.name, cal: o.cal, protein: o.protein, qty: 1, note: "What you got" })) };
+        saveDay(); closeSheet(); renderToday(false);
+        const t = order.reduce((a, o) => ({ cal: a.cal + o.cal, protein: a.protein + o.protein }), { cal: 0, protein: 0 });
+        toast(`Logged ${Math.round(t.cal)} cal and ${Math.round(t.protein)}g protein. The rest of your day adjusted.`);
+      }
+    });
+    function draw() {
+      const t = order.reduce((a, o) => ({ cal: a.cal + o.cal, protein: a.protein + o.protein }), { cal: 0, protein: 0 });
+      $("#sw-order").innerHTML = order.length ? `<ul class="sw-list">${order.map((o, i) => `<li><span>${esc(o.name)}</span><span>${Math.round(o.cal)} cal · ${Math.round(o.protein)}g</span><button data-rm="${i}" aria-label="Remove">×</button></li>`).join("")}</ul>` : `<p class="sw-empty">Nothing yet</p>`;
+      $("#sw-save").textContent = order.length ? `Save: ${Math.round(t.cal)} cal · ${Math.round(t.protein)}g protein` : "Save";
+    }
+    draw();
+  }
+
   function lockMeal(name, extra) {
     const m = plan.meals.find((x) => x.name === name);
     dayState.locked[name] = Object.assign({}, dayState.locked[name] || {}, { slug: m.slug, items: m.items.map(slim) }, extra || {});
@@ -549,6 +619,7 @@
       return;
     }
     if (d.exch) { openExchange(d.exch); return; }
+    if (d.swipelog) { openSwipeLog(d.swipelog); return; }
     if (d.undo) { delete dayState.locked[d.undo]; saveDay(); renderToday(false); return; }
     if (d.rmextra != null) { dayState.extras.splice(+d.rmextra, 1); saveDay(); renderToday(false); return; }
     if (d.swap) { const [n, i] = d.swap.split("|"); openSwap(n, +i); return; }

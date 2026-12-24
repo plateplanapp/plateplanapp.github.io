@@ -373,3 +373,13 @@ button.logo { background:none; border:0; padding:0; cursor:pointer; }
 .hrow div { display:flex; flex-wrap:wrap; gap:4px 14px; margin-top:4px; font-size:14px; }
 .hrow .off { color:var(--muted); opacity:.7; }
 .hrow.shut b { opacity:.6; }
+/* swipe "what did you get" */
+.pick-h { margin:14px 0 6px; font-weight:700; font-size:13px; text-transform:uppercase; letter-spacing:.06em; color:var(--muted); }
+.sw-list { list-style:none; padding:0; margin:6px 0 4px; display:grid; gap:6px; }
+.sw-list li { display:grid; grid-template-columns:1fr auto auto; gap:10px; align-items:center; background:var(--card); border-radius:14px; padding:10px 12px; font-size:15px; }
+.sw-list li span:nth-child(2) { color:var(--muted); font-size:13px; font-weight:600; }
+.sw-list button { border:0; background:var(--soft); color:var(--text); width:28px; height:28px; border-radius:50%; font-size:16px; cursor:pointer; }
+.sw-empty { color:var(--muted); font-size:14px; margin:6px 0; }
+.sw-own { margin:14px 0; } .sw-own summary { cursor:pointer; font-weight:700; }
+.sw-ai { margin-top:10px; }
+#sw-save { width:100%; margin-top:16px; position:sticky; bottom:0; }
