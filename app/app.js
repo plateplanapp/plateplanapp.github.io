@@ -1033,6 +1033,24 @@
     tufts: { green: "#0f2846", green2: "#1b3e6b", green3: "#27548f", lime: "#8fd0ff", pop: "#a8693f" },
     "cu-boulder": { green: "#141414", green2: "#252525", green3: "#343434", lime: "#cfb87c", pop: "#e2633b" },
     ucla: { green: "#0a3f6b", green2: "#0f4f86", green3: "#2774ae", lime: "#ffd100", pop: "#ff8a3d" },
+    // Yale Blue
+    yale: { green: "#00356b", green2: "#0a4682", green3: "#286dc0", lime: "#a9cdf5", pop: "#f2a33a" },
+    // IU Crimson and Cream
+    indiana: { green: "#5c0000", green2: "#7a0000", green3: "#990000", lime: "#f3e6c8", pop: "#ff6a4d" },
+    // UNH Blue and white
+    unh: { green: "#1a2e66", green2: "#233e8b", green3: "#3554ad", lime: "#bcd3ff", pop: "#f7a823" },
+    // Badger Red and white
+    wisconsin: { green: "#6e0206", green2: "#9b0000", green3: "#c5050c", lime: "#ffe2e0", pop: "#ffb020" },
+    // Vassar burgundy and gray
+    vassar: { green: "#4a1a22", green2: "#64242e", green3: "#7f3440", lime: "#e8d5d8", pop: "#e9a23b" },
+    // Carleton blue and maize
+    carleton: { green: "#0b2147", green2: "#14305f", green3: "#1f4380", lime: "#ffd24f", pop: "#ff8a3d" },
+    // St. Olaf black and gold
+    stolaf: { green: "#141414", green2: "#262626", green3: "#383838", lime: "#f1be48", pop: "#ff7a3d" },
+    // Macalester blue and orange
+    macalester: { green: "#01304d", green2: "#01426a", green3: "#0d5a8c", lime: "#ffb38f", pop: "#d44420" },
+    // George Fox navy and gold
+    georgefox: { green: "#0b1f3a", green2: "#142d52", green3: "#1f3f6e", lime: "#e8c547", pop: "#e8783a" },
   };
   function applySchoolColors(id) {
     const c = SCHOOL_COLORS[id], r = document.documentElement.style;
