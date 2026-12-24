@@ -827,6 +827,7 @@
     mit: { green: "#2b0c12", green2: "#4a1520", green3: "#6b1d2b", lime: "#ff8fa0", pop: "#d6283f" },
     tufts: { green: "#0f2846", green2: "#1b3e6b", green3: "#27548f", lime: "#8fd0ff", pop: "#a8693f" },
     "cu-boulder": { green: "#141414", green2: "#252525", green3: "#343434", lime: "#cfb87c", pop: "#e2633b" },
+    ucla: { green: "#0a3f6b", green2: "#0f4f86", green3: "#2774ae", lime: "#ffd100", pop: "#ff8a3d" },
   };
   function applySchoolColors(id) {
     const c = SCHOOL_COLORS[id], r = document.documentElement.style;
