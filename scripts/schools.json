@@ -671,6 +671,22 @@
   "exchangeHint": "Use a meal swipe at a UCLA quick-service spot or food truck instead of a residential restaurant.",
   "exchanges": [
    {
+    "id": "togo",
+    "name": "To-Go Lunch",
+    "combo": "An entr\u00e9e, two sides and a canned drink. Pick it up 7 to 11am on weekdays at Bruin Caf\u00e9, Bruin Plate, The Drey or The Study",
+    "range": [
+     550,
+     950,
+     25,
+     40
+    ],
+    "tip": "Pick a grilled protein entr\u00e9e and fruit or salad as your sides. Grab water instead of soda.",
+    "est": [
+     750,
+     32
+    ]
+   },
+   {
     "id": "bcafe",
     "name": "Bruin Caf\u00e9",
     "combo": "Sandwiches, salads, bowls and grab-and-go",
@@ -792,7 +808,7 @@
    {
     "id": "trucks",
     "name": "Food trucks",
-    "combo": "Meal-swipe food trucks on the Hill (menus change nightly)",
+    "combo": "Rotating food trucks at Sproul and Rieber, evenings and late night",
     "range": [
      600,
      1100,
