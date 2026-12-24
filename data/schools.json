@@ -599,5 +599,220 @@
   "exchangeLabel": "Grab-n-go swipe",
   "exchangeHint": "Use a meal swipe at a CU Boulder grab-n-go spot instead of a dining center.",
   "days": 3
+ },
+ {
+  "id": "ucla",
+  "name": "UCLA",
+  "short": "UCLA",
+  "area": "Los Angeles, CA",
+  "halls": [
+   {
+    "slug": "bruin-plate",
+    "name": "Bruin Plate"
+   },
+   {
+    "slug": "de-neve-dining",
+    "name": "De Neve"
+   },
+   {
+    "slug": "epicuria-at-covel",
+    "name": "Epicuria at Covel"
+   },
+   {
+    "slug": "spice-kitchen",
+    "name": "Feast at Rieber"
+   },
+   {
+    "slug": "bruin-cafe",
+    "name": "Bruin Caf\u00e9",
+    "exchange": true
+   },
+   {
+    "slug": "cafe-1919",
+    "name": "Caf\u00e9 1919",
+    "exchange": true
+   },
+   {
+    "slug": "the-drey",
+    "name": "The Drey",
+    "exchange": true
+   },
+   {
+    "slug": "the-study-at-hedrick",
+    "name": "The Study at Hedrick",
+    "exchange": true
+   },
+   {
+    "slug": "rendezvous",
+    "name": "Rendezvous",
+    "exchange": true
+   },
+   {
+    "slug": "bruin-bowl",
+    "name": "Bruin Bowl",
+    "exchange": true
+   },
+   {
+    "slug": "epicuria-at-ackerman",
+    "name": "Epicuria at Ackerman",
+    "exchange": true
+   }
+  ],
+  "exchanges": [
+   {
+    "id": "bcafe",
+    "name": "Bruin Caf\u00e9",
+    "combo": "Sandwiches, salads, bowls and grab-and-go",
+    "slug": "bruin-cafe",
+    "range": [
+     500,
+     900,
+     20,
+     40
+    ],
+    "tip": "A grilled chicken sandwich or grain bowl with a side salad.",
+    "est": [
+     700,
+     30
+    ]
+   },
+   {
+    "id": "rendezvous",
+    "name": "Rendezvous",
+    "combo": "Burritos, bowls, and Asian rice and noodle plates",
+    "slug": "rendezvous",
+    "range": [
+     600,
+     1000,
+     25,
+     45
+    ],
+    "tip": "A burrito bowl or rice plate with chicken and veggies beats a full burrito.",
+    "est": [
+     800,
+     35
+    ]
+   },
+   {
+    "id": "study",
+    "name": "The Study at Hedrick",
+    "combo": "Sandwiches, salads, plates and breakfast skillets",
+    "slug": "the-study-at-hedrick",
+    "range": [
+     500,
+     900,
+     20,
+     40
+    ],
+    "tip": "A plate or soup-and-salad combo with lean protein.",
+    "est": [
+     700,
+     30
+    ]
+   },
+   {
+    "id": "cafe1919",
+    "name": "Caf\u00e9 1919",
+    "combo": "Pizzette, panini and Italian salads",
+    "slug": "cafe-1919",
+    "range": [
+     600,
+     1000,
+     20,
+     40
+    ],
+    "tip": "A panino with chicken plus an insalata. Pizzette run high in calories.",
+    "est": [
+     800,
+     30
+    ]
+   },
+   {
+    "id": "drey",
+    "name": "The Drey",
+    "combo": "Fresh ready-to-eat bowls, salads and sandwiches",
+    "slug": "the-drey",
+    "range": [
+     450,
+     850,
+     20,
+     40
+    ],
+    "tip": "A protein bowl or salad with chicken or tofu.",
+    "est": [
+     650,
+     30
+    ]
+   },
+   {
+    "id": "bowl",
+    "name": "Bruin Bowl",
+    "combo": "Rice and noodle bowls, Sunday to Thursday nights",
+    "slug": "bruin-bowl",
+    "range": [
+     600,
+     1000,
+     25,
+     45
+    ],
+    "tip": "Pick a bowl with grilled protein and extra veggies, easy on the sauce.",
+    "est": [
+     800,
+     35
+    ]
+   },
+   {
+    "id": "ackerman",
+    "name": "Epicuria at Ackerman",
+    "combo": "Mediterranean plates, bowls and wraps",
+    "slug": "epicuria-at-ackerman",
+    "range": [
+     550,
+     950,
+     25,
+     45
+    ],
+    "tip": "A chicken or falafel bowl with salad and hummus.",
+    "est": [
+     750,
+     35
+    ]
+   },
+   {
+    "id": "trucks",
+    "name": "Food trucks",
+    "combo": "Meal-swipe food trucks on the Hill (menus change nightly)",
+    "range": [
+     600,
+     1100,
+     20,
+     45
+    ],
+    "tip": "Look for a grilled protein option and skip the extra fries.",
+    "est": [
+     850,
+     32
+    ]
+   },
+   {
+    "id": "asucla",
+    "name": "ASUCLA restaurants",
+    "combo": "A $10 swipe at select Ackerman/campus restaurants, weekdays 11am to 4pm",
+    "range": [
+     450,
+     900,
+     15,
+     40
+    ],
+    "tip": "Pick a grilled protein with veggies. Check the restaurant takes swipes first.",
+    "est": [
+     680,
+     28
+    ]
+   }
+  ],
+  "exchangeLabel": "Quick-service swipe",
+  "exchangeHint": "Use a meal swipe at a UCLA quick-service spot or food truck instead of a residential restaurant.",
+  "days": 3
  }
 ]
