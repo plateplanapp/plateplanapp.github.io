@@ -383,3 +383,6 @@ button.logo { background:none; border:0; padding:0; cursor:pointer; }
 .sw-own { margin:14px 0; } .sw-own summary { cursor:pointer; font-weight:700; }
 .sw-ai { margin-top:10px; }
 #sw-save { width:100%; margin-top:16px; position:sticky; bottom:0; }
+.short-note { background:var(--card); border-radius:18px; padding:14px 18px; margin-bottom:16px; display:flex; flex-direction:column; gap:4px; }
+.short-note span { color:var(--muted); font-size:14px; line-height:1.45; }
+.short-note .meal-actions { margin-top:8px; }

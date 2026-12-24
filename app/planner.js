@@ -553,8 +553,58 @@
       if (best) meals.push({ name: n, slug: best.slug, hall: best.hall, hours: best.hours, items: best.items, totals: totals(best.items), target: { cal: Math.round(target.cal), protein: Math.round(target.protein) }, snack: isSnack(n), fallback: !!best.fallback });
       else meals.push({ name: n, slug: null, hall: "", hours: "", items: [], totals: totals([]), empty: true, snack: isSnack(n) });
     }
+    topUp(day, profile, meals, targets, extras, rng(hash(day.date + "top" + (state.seed || 0))));
     const all = meals.flatMap((m) => m.items).concat(extras);
     return { targets, meals, extras, totals: totals(all) };
+  }
+
+  // Menus often can't hit a big calorie goal with one "main + side" plate, so plans came in well under goal.
+  // Fill the gap with sensible extras on the meals you haven't eaten yet: a starch, soup, fruit, yogurt, breakfast meat,
+  // a second side or a second serving of a side, until the day is within about 4% of the goal.
+  const FRY = /fries|tots|chips|wedges|onion rings/i, FRY_OK = /burger|sandwich|wings|tenders|fingers|hot dog|fish|wrap|sub\b|melt|slider|chicken patty/i;
+  // Don't put two of the same thing on one plate: two soups, two potato dishes, rice and rice, beans and bean soup.
+  const FAMILY = [/soup|chowder|bisque|stew|chili|broth|ramen|pho/i, /yogurt|parfait|cottage cheese/i, /potato|fries|tots|hash ?brown|mash/i, /\brice\b|pilaf|risotto|khichdi/i, /\bbeans?\b|lentil/i, /pasta|noodle|mac/i, /bread|roll|biscuit|croissant|bagel|toast|muffin|scone|bun/i, /bacon|sausage|ham\b/i, /cookie|brownie|cake|pie|dessert|pudding/i, /salad/i, /chips/i, FRUIT];
+  function clash(x, items) { return FAMILY.some((re) => re.test(x.name) && items.some((i) => re.test(i.name))); }
+  function topUp(day, profile, meals, targets, extras, rand) {
+    const tot = () => totals(meals.flatMap((m) => m.items).concat(extras));
+    const open = meals.filter((m) => !m.locked && !m.empty && m.slug && m.items.length);
+    if (!open.length) return;
+    const pools = new Map();
+    for (const m of open) { const c = candidates(day, m.slug, m.name, profile); if (c) pools.set(m, c.items); }
+    for (let round = 0; round < 6; round++) {
+      const t = tot(), gap = targets.cal - t.cal, pgap = targets.protein - t.protein;
+      if (gap <= targets.cal * 0.04) return;
+      let best = null;
+      for (const m of open) {
+        const pool = pools.get(m); if (!pool) continue;
+        const snack = isSnack(m.name), bf = m.name === "Breakfast", main = m.items[0];
+        const have = new Set(m.items.map((i) => norm(i.name)));
+        const kinds = snack ? ["fruit", "snack", "bmain"] : bf ? ["starch", "fruit", "bmeat", "bmain"] : ["starch", "soup", "fruit", "veg"];
+        const size = m.items.reduce((a, i) => a + (i.qty || 1), 0);
+        if (size >= (snack ? 3 : 7)) continue;
+        const full = m.items.length >= (snack ? 3 : 5);
+        const opts = pool.filter((x) => !full && kinds.includes(x.kind) && !have.has(norm(x.name)) && x.cal >= 60 && x.cal <= Math.max(gap * 1.25, 150) && !CONDIMENT.test(x.name))
+          .filter((x) => !(x.kind === "bmain" && !(snack || YOGURT.test(x.name))) && !(FRY.test(x.name) && !FRY_OK.test(main.name)))
+          .filter((x) => !clash(x, m.items) && !(x.kind === "starch" && m.items.some((i) => i.kind === "starch"))
+            && !(x.kind === "starch" && COMPLETE.test(main.name) && !FRY.test(x.name)))
+          .map((x) => ({ m, add: x, qty: 1 }));
+        if (!snack && (main.qty || 1) === 1 && (canDouble(main) || (!bf && !COMPLETE.test(main.name) && !NEVER_DOUBLE.test(main.name) && !NEEDS_BUN.test(main.name) && !DESSERT.test(main.name) && (main.protein || 0) >= 15 && main.cal <= 550)) && main.cal <= gap * 1.25) opts.push({ m, bump: main });
+        // a second serving of a side you already have (rice, potatoes, fruit), never of the main
+        for (const it of m.items.slice(1)) if ((it.qty || 1) === 1 && ["starch", "fruit", "veg"].includes(it.kind) && it.cal >= 80 && it.cal <= gap * 1.25) opts.push({ m, bump: it });
+        for (const o of opts) {
+          const cal = o.bump ? o.bump.cal : o.add.cal, pro = o.bump ? o.bump.protein || 0 : o.add.protein || 0;
+          let sc = Math.abs(gap - cal) / targets.cal + size * 0.04 + rand() * 0.03;
+          if (pgap > 10) sc -= Math.min(pro, pgap) / targets.protein * 0.6; // still short on protein: protein-rich extras first
+          if (o.bump) sc += 0.05;
+          if (o.add) { const mc = cuisineOf(main.name), xc = cuisineOf(o.add.name); if (mc.length && xc.length && !xc.some((c) => mc.includes(c))) sc += 0.15; sc += appeal(o.add, profile) * 0.05; }
+          if (!best || sc < best.sc) best = Object.assign(o, { sc });
+        }
+      }
+      if (!best) return;
+      if (best.bump) best.bump.qty = 2;
+      else best.m.items.push(Object.assign({}, best.add, { qty: 1, role: best.add.kind === "fruit" ? "side" : "side" }));
+      best.m.totals = totals(best.m.items);
+    }
   }
 
   // Plan one meal at a meal-exchange spot that posts its menu (like The Hive at Brandeis).
