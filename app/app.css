@@ -386,3 +386,7 @@ button.logo { background:none; border:0; padding:0; cursor:pointer; }
 .short-note { background:var(--card); border-radius:18px; padding:14px 18px; margin-bottom:16px; display:flex; flex-direction:column; gap:4px; }
 .short-note span { color:var(--muted); font-size:14px; line-height:1.45; }
 .short-note .meal-actions { margin-top:8px; }
+.school-search { width:100%; font:inherit; font-size:17px; padding:14px 18px; border-radius:16px; border:2px solid var(--line); background:var(--card); color:var(--text); margin:4px 0 12px; }
+.school-search:focus { outline:none; border-color:var(--pop); }
+.choices.schools [hidden], .school-none[hidden] { display:none !important; }
+.school-none { color:var(--muted); padding:8px 4px; }
