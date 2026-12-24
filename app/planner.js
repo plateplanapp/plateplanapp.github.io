@@ -268,16 +268,37 @@
     return s;
   }
 
+  // What a plate is like, so PlatePlan can learn what you value (protein-heavy? veggies? fries? dessert?).
+  const FRIES = /fries|tots|tater|wedges|onion rings|chips/i;
+  function mealTraits(items) {
+    const t = totals(items);
+    return {
+      density: t.cal ? (t.protein / t.cal) * 100 : 0, // grams of protein per 100 calories
+      veg: items.filter(isVeg).length,
+      fries: items.filter((i) => FRIES.test(i.name)).length,
+      sweet: items.filter((i) => i.role === "treat" || i.kind === "treat" || DESSERT.test(i.name)).length,
+      dishes: items.length,
+    };
+  }
+  const val = (p, k) => Math.max(-3, Math.min(3, (((p.learned || {}).values || {})[k]) || 0));
+
   function score(items, target, p) {
     p = p || {};
     const t = totals(items), st = p.styles || [], plan = p.planStyle || "balanced";
-    const proW = plan === "protein" ? 4 : 2;
+    const proW = (plan === "protein" ? 4 : 2) + Math.max(0, val(p, "protein")) * 0.5;
     const proTarget = plan === "protein" ? target.protein * 1.2 : target.protein;
     let s = Math.abs(t.cal - target.cal) / target.cal * 2.5;
     if (t.protein < proTarget) s += (proTarget - t.protein) / Math.max(proTarget, 1) * proW;
     if (t.cal) s += Math.max(0, (t.fat * 9) / t.cal - 0.42) * 2; // not too greasy
     if (plan === "simple") s += Math.max(0, items.length - 2) * 0.35;
     const vegCount = items.filter(isVeg).length;
+    // learned habits: lean toward how this person actually eats
+    const tr = mealTraits(items);
+    s -= val(p, "protein") * Math.max(-1, Math.min(1, (tr.density - 7) / 5)) * 0.25;
+    s -= val(p, "veg") * Math.min(tr.veg, 2) * 0.15;
+    s -= val(p, "fries") * Math.min(tr.fries, 1) * 0.2;
+    s -= val(p, "sweet") * Math.min(tr.sweet, 1) * 0.25;
+    s -= val(p, "plates") * Math.max(-2, Math.min(2, items.length - 3)) * 0.12;
     if (plan === "veggie" || st.includes("veggies")) s += vegCount ? -Math.min(vegCount, 2) * 0.35 : 0.6;
     if (st.includes("healthy")) {
       const sod = items.reduce((a, i) => a + (i.sodium || 0) * (i.qty || 1), 0);
@@ -498,6 +519,7 @@
         c.items.avoid = eatenToday; // don't serve the same main twice in one day
         c.items.used = usedKinds;
         const r = bestCombo(c.items, target, rand, profile.treats !== false && !treatUsed, profile);
+        if (r) r.score -= Math.max(-3, Math.min(3, (((profile.learned || {}).halls || {})[slug]) || 0)) * 0.15; // halls you actually go to
         if (r && (!best || r.score < best.score)) best = Object.assign(r, { slug, hall: c.loc.name, hours: c.meal.hours });
       }
       if (best && best.items.some((i) => i.role === "treat")) treatUsed = true;
@@ -550,7 +572,7 @@
       .slice(0, 12);
   }
 
-  const api = { exchangeMeal, isSnack, MEAL_SHARE, likeKeys, kind, buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
+  const api = { mealTraits, exchangeMeal, isSnack, MEAL_SHARE, likeKeys, kind, buildFromStation, barScore, calcTargets, allowed, whyNot, planDay, swapOptions, mealOptions, totals, candidates, mealNames, norm, isVeg, FRIED, ALLERGY_RULES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.Planner = api;
 })(this);

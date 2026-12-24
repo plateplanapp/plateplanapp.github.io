@@ -39,6 +39,23 @@
     for (const c of Planner.likeKeys(name)) learn.cats[c] = Math.max(-3, Math.min(3, (learn.cats[c] || 0) + delta * 0.3));
     saveLearn(); return hid;
   }
+  // Learn what this person values in a meal from the difference between what we suggested and what they chose.
+  function learnFrom(before, after, slug, w) {
+    w = w == null ? 1 : w;
+    const v = (learn.values = learn.values || {}), bump = (k, d) => { v[k] = Math.max(-3, Math.min(3, Math.round(((v[k] || 0) + d) * 100) / 100)); };
+    if (before && after) {
+      const a = Planner.mealTraits(before), b = Planner.mealTraits(after);
+      const dp = b.density - a.density;
+      if (Math.abs(dp) >= 1) bump("protein", Math.max(-1, Math.min(1, dp / 4)) * 0.6 * w);
+      if (b.veg !== a.veg) bump("veg", Math.sign(b.veg - a.veg) * 0.6 * w);
+      if (b.fries !== a.fries) bump("fries", Math.sign(b.fries - a.fries) * 0.6 * w);
+      if (b.sweet !== a.sweet) bump("sweet", Math.sign(b.sweet - a.sweet) * 0.7 * w);
+      if (b.dishes !== a.dishes) bump("plates", Math.sign(b.dishes - a.dishes) * 0.4 * w);
+    }
+    if (slug) { learn.halls = learn.halls || {}; learn.halls[slug] = Math.max(-3, Math.min(3, (learn.halls[slug] || 0) + 0.3 * w)); }
+    learn.events = (learn.events || 0) + 1;
+    saveLearn();
+  }
   function hide(name) { const k = Planner.norm(name); if (!learn.hidden.includes(k)) learn.hidden.push(k); learn.scores[k] = Math.min(learn.scores[k] || 0, -2); saveLearn(); }
   let index = null, day = null, dayState = null, plan = null;
   const cache = {};
@@ -460,7 +477,7 @@
     if (d.eat) {
       const was = dayState.locked[d.eat] && dayState.locked[d.eat].eaten;
       if (was) { dayState.locked[d.eat].eaten = false; }
-      else { lockMeal(d.eat, { eaten: true }); dayState.locked[d.eat].items.forEach((it) => feel(it.name, 0.5)); const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top); }
+      else { lockMeal(d.eat, { eaten: true }); dayState.locked[d.eat].items.forEach((it) => feel(it.name, 0.5)); learnFrom(null, null, dayState.locked[d.eat].slug, 1); const r = b.getBoundingClientRect(); burst(r.left + r.width / 2, r.top); }
       saveDay(); renderToday(false);
       if (!was) toast("Nice. The rest of your day is rebalanced.");
       return;
@@ -495,7 +512,7 @@
       (e) => {
         const b = e.target.closest("button"); if (!b) return;
         lockMeal(mealName);
-        const items = dayState.locked[mealName].items;
+        const items = dayState.locked[mealName].items, before = items.map((x) => Object.assign({}, x));
         let msg = "Swapped. Other meals adjusted to match.", hid = null;
         if (b.dataset.never) {
           hide(cur.name); delete dayState.locked[mealName];
@@ -506,6 +523,7 @@
         else if (b.dataset.half) items[ix].qty = 1;
         else if (b.dataset.drop) { items.splice(ix, 1); hid = feel(cur.name, -1); }
         if (hid) msg = `Noticed you keep skipping ${hid}. We'll stop suggesting it.`;
+        learnFrom(before, items, null, 1);
         saveDay(); closeSheet(); renderToday(false); toast(msg);
       });
   }
@@ -523,6 +541,7 @@
         const o = opts[+b.dataset.choose];
         dayState.locked[mealName] = { slug: o.slug, items: o.items.map(slim) };
         o.items.forEach((it) => feel(it.name, 0.5));
+        learnFrom(m.items, o.items, o.slug !== m.slug ? o.slug : null, 1);
         saveDay(); closeSheet(); renderToday(false); toast("Done. The rest of your day adjusted.");
       });
   }
@@ -979,6 +998,48 @@
   }
   darkMQ.addEventListener && darkMQ.addEventListener("change", applyTheme);
 
+  // Show what PlatePlan has picked up, in plain words, and let people fix it.
+  const VALUE_TEXT = {
+    protein: ["Goes for high-protein plates", "Prefers lighter, lower-protein plates"],
+    veg: ["Likes a veggie side", "Usually skips the veggies"],
+    fries: ["Likes fries and chips on the side", "Skips fries and chips"],
+    sweet: ["Likes a dessert with meals", "Usually skips dessert"],
+    plates: ["Likes a few things on the plate", "Keeps it to one or two dishes"],
+  };
+  const CAT_NAMES = { chicken: "Chicken", beef: "Beef", pork: "Pork", seafood: "Seafood", plant: "Tofu and plant-based", eggs: "Eggs", pizza: "Pizza", pasta: "Pasta", burgers: "Burgers and sandwiches", bowls: "Rice bowls and noodles", salads: "Salads", soups: "Soups", spicy: "Spicy food", american: "American", italian: "Italian", mexican: "Mexican", asian: "Asian", indian: "Indian", mediterranean: "Mediterranean" };
+  function openLearned() {
+    const v = learn.values || {}, cats = learn.cats || {}, halls = learn.halls || {}, sc = school();
+    const strength = (x) => Math.abs(x) >= 2 ? "Strong" : Math.abs(x) >= 1 ? "Clear" : "Starting to notice";
+    const habits = Object.keys(VALUE_TEXT).filter((k) => Math.abs(v[k] || 0) >= 0.5)
+      .map((k) => `<div class="lrow"><span><b>${VALUE_TEXT[k][(v[k] > 0) ? 0 : 1]}</b><small>${strength(v[k])}</small></span><button class="mini" data-lforget="v:${k}">Not me</button></div>`);
+    const liked = Object.entries(cats).filter(([k, x]) => x >= 0.5 && CAT_NAMES[k]).sort((a, b) => b[1] - a[1]).slice(0, 6)
+      .map(([k]) => `<button class="chip on" data-lforget="c:${k}">${esc(CAT_NAMES[k])} ✕</button>`);
+    const meh = Object.entries(cats).filter(([k, x]) => x <= -0.5 && CAT_NAMES[k]).sort((a, b) => a[1] - b[1]).slice(0, 6)
+      .map(([k]) => `<button class="chip" data-lforget="c:${k}">${esc(CAT_NAMES[k])} ✕</button>`);
+    const hallRows = Object.entries(halls).filter(([, x]) => x >= 0.6).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .map(([slug]) => { const h = sc.halls.find((x) => x.slug === slug); return h ? `<button class="chip on" data-lforget="h:${slug}">${esc(h.name)} ✕</button>` : ""; });
+    const hid = learn.hidden.map((h, i) => `<button class="chip hid" data-unhide="${i}">${esc(h)} ✕</button>`);
+    const empty = !habits.length && !liked.length && !meh.length && !hallRows.length && !hid.length;
+    openSheet(`<h2>What PlatePlan learned</h2>
+      <p class="hint">PlatePlan watches what you eat, what you swap and which plates you pick, then leans your plans that way. Tap anything that's wrong to remove it.</p>
+      ${empty ? `<p class="hint"><b>Nothing yet.</b> Tap "I ate this" after meals and swap dishes you don't want. After a few days your plans will start to feel like yours.</p>` : ""}
+      ${habits.length ? `<div class="set-sec">How you like to eat</div><div class="lrows">${habits.join("")}</div>` : ""}
+      ${liked.length ? `<div class="set-sec">Foods you go for</div><div class="chips">${liked.join("")}</div>` : ""}
+      ${meh.length ? `<div class="set-sec">Foods you tend to swap out</div><div class="chips">${meh.join("")}</div>` : ""}
+      ${hallRows.length ? `<div class="set-sec">Where you eat</div><div class="chips">${hallRows.join("")}</div>` : ""}
+      ${hid.length ? `<div class="set-sec">Dishes PlatePlan stopped suggesting</div><div class="chips">${hid.join("")}</div>` : ""}
+      ${empty ? "" : `<button class="btn ghost danger-btn" data-lreset="1">Start fresh</button>`}`, (e) => {
+      const f = e.target.closest("[data-lforget]"), u = e.target.closest("[data-unhide]"), r = e.target.closest("[data-lreset]");
+      if (f) { const [t, k] = f.dataset.lforget.split(":"); if (t === "v") delete (learn.values || {})[k]; if (t === "c") delete (learn.cats || {})[k]; if (t === "h") delete (learn.halls || {})[k]; }
+      else if (u) { const k = learn.hidden.splice(+u.dataset.unhide, 1)[0]; if (learn.scores[k] < 0) delete learn.scores[k]; }
+      else if (r) {
+        if (r.dataset.sure !== "1") { r.dataset.sure = "1"; r.textContent = "Tap again to erase everything it learned"; return; }
+        learn = { scores: {}, hidden: [] };
+      } else return;
+      saveLearn(); renderToday(false); openLearned();
+    });
+  }
+
   function openSettings() {
     const t = store.get("theme", "auto");
     const sc = school();
@@ -998,7 +1059,7 @@
         ${row("prefs", "", "Goal, diet and dining halls", "Change your answers from setup")}
         ${row("mealsn", "", "Meals and snacks", `${profile.mealsPerDay == 2 ? "2" : "3"} meals · ${Number(profile.snacks) || "no"} snack${Number(profile.snacks) === 1 ? "" : "s"}`)}
         ${row("school", "", "School", esc(sc.name))}
-        ${row("learned", "", "Reset what PlatePlan learned", learn.hidden.length ? `${learn.hidden.length} hidden dish${learn.hidden.length === 1 ? "" : "es"}, plus your likes` : "Your likes and skips so far", "danger")}
+        ${row("learned", "", "What PlatePlan learned about you", (learn.events || 0) ? `From ${learn.events} meal${learn.events === 1 ? "" : "s"} you ate, swapped or picked` : "It learns as you eat, swap and pick meals")}
       </div>
       ${Acct.enabled() ? `<div class="set-sec">Account</div><div class="set-list">${row("account", "", u ? esc(u.name || "Your account") : "Sign in", u ? esc(u.email) : "Save your plan on every device")}</div>` : ""}
       <p class="set-foot">PlatePlan beta · <a href="../privacy.html" target="_blank">Privacy</a> · <a href="../" target="_blank">About</a></p>`, (e) => {
@@ -1018,10 +1079,7 @@
       if (a === "prefs") { closeSheet(); startOnboarding(true); stepIx = 1; renderOb(); return; }
       if (a === "school") { closeSheet(); startOnboarding(true); return; }
       if (a === "account") { openAccount(); return; }
-      if (a === "learned") {
-        if (b.dataset.sure !== "1") { b.dataset.sure = "1"; b.querySelector("small").textContent = "Tap again to reset. This can't be undone."; return; }
-        learn = { scores: {}, hidden: [] }; saveLearn(); closeSheet(); renderToday(false); toast("Fresh start. PlatePlan will learn your tastes again.");
-      }
+      if (a === "learned") { openLearned(); return; }
     });
   }
 
