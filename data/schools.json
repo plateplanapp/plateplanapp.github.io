@@ -720,7 +720,7 @@
   ],
   "exchangeLabel": "Quick-service swipe",
   "exchangeHint": "Use a meal swipe at a UCLA quick-service spot or food truck instead of a residential restaurant.",
-  "days": 6
+  "days": 7
  },
  {
   "id": "yale",
@@ -1102,7 +1102,7 @@
   "exchanges": [],
   "exchangeLabel": "Meal exchange",
   "exchangeHint": "",
-  "days": 5
+  "days": 6
  },
  {
   "id": "macalester",
