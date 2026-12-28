@@ -38,17 +38,23 @@
     return j;
   }
 
-  let timer = null, pushing = false, again = false;
-  async function push() {
+  // Saving to the account costs a database write, and the free plan allows about 1,000 a day for everyone.
+  // So changes are batched: saved 20 seconds after the last change, or right away when the app is closed or hidden.
+  const SAVE_DELAY = 20000;
+  let timer = null, pushing = false, again = false, pending = false;
+  async function push(leaving) {
     if (!acct) return;
     if (pushing) { again = true; return; }
-    pushing = true;
-    const t = Date.now(), data = Object.assign(collect(), { _t: t });
-    try { await call("/me/data", { method: "PUT", body: JSON.stringify({ data }) }); if (acct) { acct.t = t; write(acct); } setStatus("saved"); }
+    pushing = true; pending = false; clearTimeout(timer);
+    const t = Date.now(), data = Object.assign(collect(), { _t: t }), body = JSON.stringify({ data });
+    try { await call("/me/data", { method: "PUT", body, keepalive: !!leaving && body.length < 60000 }); if (acct) { acct.t = t; write(acct); } setStatus("saved"); }
     catch (e) { setStatus("offline"); }
     pushing = false;
     if (again) { again = false; push(); }
   }
+  const flush = () => { if (pending) push(true); };
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") flush(); });
+  window.addEventListener("pagehide", flush);
   const listeners = [];
   let status = "";
   function setStatus(s) { status = s; listeners.forEach((f) => f(s)); }
@@ -59,7 +65,7 @@
     status: () => status,
     on(f) { listeners.push(f); },
     // Call after any change. Saves to your account a moment later.
-    changed() { if (!acct) return; clearTimeout(timer); timer = setTimeout(push, 1200); },
+    changed() { if (!acct) return; pending = true; clearTimeout(timer); timer = setTimeout(push, SAVE_DELAY); },
     // Draws Google's button into el. done(fresh) runs after sign-in;
     // fresh = true when this device's data was replaced by your saved data.
     button(el, done) {
