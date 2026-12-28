@@ -122,7 +122,7 @@
      550,
      10
     ],
-    "tip": "This one is low on protein, so PlatePlan adds more protein to your other meals.",
+    "tip": "This one is low on protein, so Fork U adds more protein to your other meals.",
     "range": [
      350,
      750,
@@ -132,7 +132,7 @@
    }
   ],
   "exchangeLabel": "Meal exchange",
-  "exchangeHint": "Use a swipe at a Brandeis caf\u00e9 instead. PlatePlan plans the rest of your day around it.",
+  "exchangeHint": "Use a swipe at a Brandeis caf\u00e9 instead. Fork U plans the rest of your day around it.",
   "days": 3
  },
  {
