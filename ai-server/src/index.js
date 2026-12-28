@@ -99,9 +99,11 @@ that day's menu. Only use dish ids from the menu list. Estimate servings by comp
 photo with the listed serving size. Put food that is clearly not on the list in other_items with your own
 estimate. If unsure between similar dishes, choose the closest one rather than listing both.`;
 
+function allowedOrigins(env) { return (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean); }
+
 function cors(req, env) {
   const origin = req.headers.get("origin") || "";
-  const allowed = (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim());
+  const allowed = allowedOrigins(env);
   return {
     "access-control-allow-origin": allowed.includes(origin) ? origin : allowed[0] || "*",
     "access-control-allow-methods": "GET, POST, PUT, DELETE, OPTIONS",
@@ -147,7 +149,8 @@ async function photo(client, body) {
   if (m[2].length * 0.75 > MAX_IMAGE_BYTES) return [{ error: "Photo is too large" }, 413];
   const menu = Array.isArray(body.menu) ? body.menu.slice(0, 400) : [];
   const byId = new Map(menu.map((d) => [String(d.id), d]));
-  const list = menu.map((d) => `${d.id} | ${d.name} | ${d.serving || "1 serving"} | ${d.cal} cal`).join("\n");
+  const clip = (v, n) => String(v == null ? "" : v).replace(/[\r\n|]+/g, " ").slice(0, n);
+  const list = menu.map((d) => `${clip(d.id, 40)} | ${clip(d.name, 120)} | ${clip(d.serving || "1 serving", 40)} | ${Number(d.cal) || 0} cal`).join("\n");
   const out = await ask(client, PHOTO_SYSTEM, [
     { type: "image", source: { type: "base64", media_type: m[1], data: m[2] } },
     { type: "text", text: `Today's menu (id | dish | serving size | calories):\n${list || "(no menu today)"}` },
@@ -168,6 +171,15 @@ export default {
       catch { return json({ error: "Something went wrong" }, 500, h); }
     }
     if (req.method !== "POST" || !["/estimate", "/photo"].includes(path)) return json({ ok: true, service: "plateplan-ai" }, 200, h);
+    // The AI calls cost money, so only PlatePlan's own pages may use them, a few times a minute per person.
+    const origin = req.headers.get("origin") || "";
+    if (!allowedOrigins(env).includes(origin)) return json({ error: "Not allowed" }, 403, h);
+    if (Number(req.headers.get("content-length") || 0) > MAX_IMAGE_BYTES * 1.4 + 200_000) return json({ error: "Photo is too large" }, 413, h);
+    if (env.AI_LIMIT) {
+      const who = req.headers.get("cf-connecting-ip") || "unknown";
+      const { success } = await env.AI_LIMIT.limit({ key: path + ":" + who });
+      if (!success) return json({ error: "Slow down a little and try again in a minute" }, 429, h);
+    }
     let body;
     try { body = await req.json(); } catch { return json({ error: "Bad request" }, 400, h); }
     const client = new Anthropic({ apiKey: env.ANTHROPIC_API_KEY });

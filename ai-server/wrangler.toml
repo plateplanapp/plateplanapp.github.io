@@ -13,3 +13,9 @@ GOOGLE_CLIENT_ID = "1072921710459-a70btfs9qhr0m8mf7etn1gpm9cpp6pf6.apps.googleus
 [[kv_namespaces]]
 binding = "USERS"
 id = "KV_NAMESPACE_ID"
+
+# Each visitor can call the AI a few times a minute, so nobody can run up the bill.
+[[ratelimits]]
+name = "AI_LIMIT"
+namespace_id = "1001"
+simple = { limit = 12, period = 60 }

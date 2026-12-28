@@ -200,7 +200,7 @@
       canNext = draft.halls.length > 0 || !!kosherOnly;
       body = `<div class="step"><div class="kicker">${kick()}</div><h1>Where do you <em>eat?</em></h1>
         ${kosherOnly ? `<p class="sub">You picked kosher, so we'll plan from ${esc(kh.name)}.</p>` : `<p class="sub">Pick the ${esc(sc.short)} halls you actually walk to.</p>
-        <div class="chips">${open.map((h) => `<button class="chip ${draft.halls.includes(h.slug) ? "on" : ""}" data-hall="${h.slug}">${esc(h.name)}</button>`).join("")}</div>`}
+        <div class="chips">${open.map((h) => `<button class="chip ${draft.halls.includes(h.slug) ? "on" : ""}" data-hall="${h.slug}">${esc(h.name)}${h.togo ? ` <small>to go</small>` : ""}</button>`).join("")}</div>`}
         <div class="fields"><div class="field full">Meals a day<div class="seg" data-seg="mealsPerDay"><button data-v="2" class="${mp === "2" ? "on" : ""}">2 (skip breakfast)</button><button data-v="3" class="${mp === "3" ? "on" : ""}">3 meals</button></div></div>
           <div class="field full">Snacks a day<div class="seg" data-seg="snacks">${["0", "1", "2"].map((v) => `<button data-v="${v}" class="${sn === v ? "on" : ""}">${v === "0" ? "None" : v}</button>`).join("")}</div></div></div>
         <div class="label">Dessert</div><div class="chips"><button class="chip ${draft.treats ? "on" : ""}" data-act="treats">Allow one treat a day</button></div></div>`;
@@ -466,7 +466,8 @@
     if (m.empty) return `<section class="meal"><div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">Nothing matched your preferences here today.</div></div></div>
       <div class="meal-actions"><button class="mini" data-build="${m.name}">Build your own</button><button class="mini" data-menu="${m.name}">See the full menu</button><button class="mini" data-log="${m.name}">Log what I ate instead</button></div></section>`;
     const ex = m.exchange && exchangeSpot(m.exchange);
-    const where = m.outside ? `<b>Outside food</b>` : ex ? `<b>${esc(exLabel())} · ${esc(ex.name)}</b>` : `<b>${esc(m.hall)}</b>${m.hours ? " · " + esc(m.hours) : ""}`;
+    const togo = m.slug && (school().halls.find((h) => h.slug === m.slug) || {}).togo;
+    const where = m.outside ? `<b>Outside food</b>` : ex ? `<b>${esc(exLabel())} · ${esc(ex.name)}</b>` : `<b>${esc(m.hall)}</b>${togo ? " · to go" : ""}${m.hours ? " · " + esc(m.hours) : ""}`;
     return `<section class="meal ${m.eaten || m.outside ? "eaten" : ""}" data-meal="${m.name}">
       <div class="meal-head"><div><h2>${m.name}</h2><div class="meal-where">${m.built ? `<span class="built">${esc(m.built)}</span> · ` : ""}${where} ${hourTag(m)}</div>${m.fallback ? `<div class="fallback-note">Your usual halls aren't serving ${m.name.toLowerCase()} today</div>` : ""}</div>
         <span class="pill">${m.totals.cal} cal · ${m.totals.protein}g</span></div>
@@ -660,7 +661,35 @@
     const ph = $("#ai-photo"); if (ph) ph.onchange = () => ph.files[0] && aiPhoto(ph.files[0]);
     const f = $("#sheet input, #sheet textarea, #sheet button"); if (f) setTimeout(() => f.focus({ preventScroll: true }), 50);
   }
-  function closeSheet() { $("#sheet-wrap").hidden = true; $("#sheet").innerHTML = ""; }
+  function closeSheet() { $("#sheet-wrap").hidden = true; $("#sheet").innerHTML = ""; const sh = $(".sheet"); if (sh) { sh.style.transform = ""; sh.style.transition = ""; } }
+  // Swipe a sheet down to close it, like a phone's own bottom sheets. Only when it's scrolled to the top,
+  // so scrolling a long sheet still works.
+  (function swipeToClose() {
+    const sh = document.querySelector(".sheet"); if (!sh) return;
+    let y0 = null, t0 = 0, dy = 0, dragging = false;
+    sh.addEventListener("touchstart", (e) => {
+      if (e.touches.length !== 1 || e.target.closest("input, textarea, select")) { y0 = null; return; }
+      y0 = e.touches[0].clientY; t0 = Date.now(); dy = 0; dragging = false;
+    }, { passive: true });
+    sh.addEventListener("touchmove", (e) => {
+      if (y0 == null) return;
+      dy = e.touches[0].clientY - y0;
+      if (!dragging && dy > 8 && sh.scrollTop <= 0) dragging = true;
+      if (!dragging) return;
+      if (dy < 0) dy = 0;
+      sh.style.transition = "none"; sh.style.transform = `translateY(${dy}px)`;
+      e.preventDefault();
+    }, { passive: false });
+    const end = () => {
+      if (y0 == null) return; y0 = null;
+      if (!dragging) return;
+      const fast = dy / Math.max(1, Date.now() - t0) > 0.6;
+      sh.style.transition = "transform .22s ease";
+      if (dy > 110 || (fast && dy > 40)) { sh.style.transform = "translateY(100%)"; setTimeout(closeSheet, 200); }
+      else sh.style.transform = "";
+    };
+    sh.addEventListener("touchend", end); sh.addEventListener("touchcancel", end);
+  })();
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#sheet-wrap").hidden) closeSheet(); });
 
   function openSwap(mealName, ix) {
@@ -928,7 +957,7 @@
   }
 
   function currentMeal() {
-    const h = Number(new Intl.DateTimeFormat("en-US", { timeZone: "America/New_York", hour: "numeric", hour12: false }).format(new Date()));
+    const tz = school().tz == null ? -5 : school().tz, h = new Date(Date.now() + tz * 3600000).getUTCHours();
     const names = Planner.mealNames(day);
     const guess = h < 11 ? "Breakfast" : h < 16 ? "Lunch" : "Dinner";
     return names.includes(guess) ? guess : "";
@@ -980,9 +1009,18 @@
     try { localStorage.setItem("pp:guest", "true"); } catch (err) {}
     selected = null; startApp(); toast("You're in as a guest. Sign in anytime from Settings to save your plan.");
   }, true);
+  // UCLA's to-go spots became regular dining halls. Add them once for people who picked halls before.
+  function addNewTogoHalls() {
+    if (!profile || profile.togoAdded || !profile.halls || !profile.halls.length) return;
+    const sc = SCHOOLS.find((x) => x.id === profile.school); if (!sc) return;
+    const togo = sc.halls.filter((h) => h.togo).map((h) => h.slug);
+    if (!togo.length) return;
+    profile.halls = [...new Set(profile.halls.concat(togo))]; profile.togoAdded = true; store.set("profile", profile);
+  }
   async function startApp() {
     if (needsSignIn()) return renderGate();
     await loadSchools();
+    addNewTogoHalls();
     if (profile) loadAndShow(); else startOnboarding(false);
   }
 
