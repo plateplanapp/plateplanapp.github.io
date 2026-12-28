@@ -1,4 +1,4 @@
-// PlatePlan app: onboarding, today's plan, swaps, eaten tracking, outside food.
+// Fork U app: onboarding, today's plan, swaps, eaten tracking, outside food.
 (function () {
   "use strict";
   const $ = (s, el = document) => el.querySelector(s);
@@ -152,7 +152,7 @@
         <p class="sub">We read your dining halls' menus every morning.</p>
         <input class="school-search" type="search" id="school-q" placeholder="Search for your school" autocomplete="off" value="${esc(schoolQ)}">
         <div class="choices schools">${SCHOOLS.slice().sort((a, b) => a.name.localeCompare(b.name)).map((x) => `<button class="choice ${draft.school === x.id ? "on" : ""}" data-school="${x.id}" data-find="${esc([x.name, x.short, x.area, x.aka].filter(Boolean).join(" ").toLowerCase())}"><span><b>${esc(x.name)}</b><small>${esc(x.area || "")}${x.days ? "" : " · menus coming soon"}</small></span></button>`).join("")}
-        <p class="school-none" hidden>PlatePlan isn't at that school yet. We're adding more schools all the time.</p></div></div>`;
+        <p class="school-none" hidden>Fork U isn't at that school yet. We're adding more schools all the time.</p></div></div>`;
     } else if (s === "goal") {
       canNext = !!draft.goal;
       body = `<div class="step"><div class="kicker">${kick()}</div><h1>What's the <em>goal?</em></h1>
@@ -185,12 +185,12 @@
         <div class="label">Allergies</div><div class="chips">${ALLERGIES.map(([k, t]) => `<button class="chip ${draft.allergies.includes(k) ? "on" : ""}" data-allergy="${k}">${t}</button>`).join("")}</div>
         <div class="label">Eating style</div><div class="chips">${STYLES.map(([k, t]) => `<button class="chip ${(draft.styles || []).includes(k) ? "on" : ""}" data-style="${k}">${t}</button>`).join("")}</div>
         <div class="fields"><label class="field full">Foods you just don't like (comma separated)<input data-f="dislikes" value="${esc((draft.dislikes || []).join(", "))}" placeholder="mushrooms, olives, tofu"></label></div>
-        ${learn.hidden.length ? `<div class="label">Dishes PlatePlan learned you skip (tap to bring back)</div><div class="chips">${learn.hidden.map((h, i) => `<button class="chip on hid" data-unhide="${i}">${esc(h)} ✕</button>`).join("")}</div>` : ""}</div>`;
+        ${learn.hidden.length ? `<div class="label">Dishes Fork U learned you skip (tap to bring back)</div><div class="chips">${learn.hidden.map((h, i) => `<button class="chip on hid" data-unhide="${i}">${esc(h)} ✕</button>`).join("")}</div>` : ""}</div>`;
     } else if (s === "tastes") {
       const L = draft.likes || [];
       const chip = ([k, t]) => `<button class="chip ${L.includes(k) ? "on" : ""}" data-like="${k}">${t}</button>`;
       body = `<div class="step"><div class="kicker">${kick()}</div><h1>What do you <em>love to eat?</em></h1>
-        <p class="sub">Pick everything that sounds good. Your plans lean toward these, and PlatePlan keeps learning from what you eat and swap.</p>
+        <p class="sub">Pick everything that sounds good. Your plans lean toward these, and Fork U keeps learning from what you eat and swap.</p>
         <div class="label">Cuisines</div><div class="chips">${CUISINES.map(chip).join("")}</div>
         <div class="label">Foods</div><div class="chips">${FOODS.map(chip).join("")}</div></div>`;
     } else if (s === "halls") {
@@ -207,7 +207,7 @@
     }
     const last = stepIx === STEPS.length - 1;
     app.innerHTML = `<section class="ob">${floatWords()}
-      <div class="ob-top"><button class="logo" data-top aria-label="PlatePlan, back to top">Plate<span>Plan</span></button>
+      <div class="ob-top"><button class="logo" data-top aria-label="Fork U, back to top">Fork <span>U</span></button>
       ${stepIx >= 0 ? `<div class="dots">${STEPS.map((_, i) => `<i class="${i <= stepIx ? "on" : ""}"></i>`).join("")}</div>` : ""}</div>
       <div class="ob-body">${body}</div>
       <div class="ob-nav">${stepIx >= 0 ? `<button class="btn ghost" data-act="back" aria-label="Back">←</button>` : ""}
@@ -338,7 +338,7 @@
     const days = index.dates.slice(-7);
 
     app.innerHTML = `
-      <header class="top"><button class="logo" data-top aria-label="PlatePlan, back to top">Plate<span>Plan</span></button>
+      <header class="top"><button class="logo" data-top aria-label="Fork U, back to top">Fork <span>U</span></button>
         <div class="top-btns">${acctBtn()}<button class="icon-btn" data-act="settings" aria-label="Settings">⚙︎</button></div></header>
       <section class="hero">
         ${habitStrip()}
@@ -428,7 +428,7 @@
     const cafes = [...new Set(cover.meals.filter((m) => gaps.includes(m.name)).flatMap((m) => m.cafes.map((c) => c.name)))];
     return `<section class="dining-alert" role="alert"><b>Heads up: you can't get ${list(gaps.map((g) => g.toLowerCase()))} at a ${esc(sc.short)} dining hall today.</b>
       <p>${openNames.length ? `Only ${esc(list(openNames))} ${openNames.length === 1 ? "is" : "are"} open${cover.meals.filter((m) => m.halls.length).length ? ` (${list(cover.meals.filter((m) => m.halls.length).map((m) => m.name.toLowerCase()))})` : ""}.` : "Every dining hall is closed today."}
-      ${cafes.length ? `You can still use a swipe at ${esc(list(cafes))}.` : "Plan to eat off campus, or grab extra food at the meals that are open."} Log what you eat and PlatePlan will keep your totals right.</p>
+      ${cafes.length ? `You can still use a swipe at ${esc(list(cafes))}.` : "Plan to eat off campus, or grab extra food at the meals that are open."} Log what you eat and Fork U will keep your totals right.</p>
       <button class="mini" data-act="hours">See today's hours</button></section>`;
   }
   // When today's menus can't reach your goal even with extra sides, say so and point to snacks or logging.
@@ -527,7 +527,7 @@
       return Object.assign({}, x, { live });
     });
     openSheet(`<h2>${esc(exLabel())} for ${mealName.toLowerCase()}</h2>
-      <p class="hint">${esc(school().exchangeHint || "Use a swipe at a café instead.")} PlatePlan plans the rest of your day around it.</p>
+      <p class="hint">${esc(school().exchangeHint || "Use a swipe at a café instead.")} Fork U plans the rest of your day around it.</p>
       ${list.map((x, i) => `<button class="opt combo" data-x="${i}" style="animation-delay:${i * 0.04}s"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.combo)}</small></span>
         <span class="num">${x.live ? "<b>Menu</b>planned" : `<b>${rangeTxt(x)}</b>cal`}</span></button>`).join("")}`, (e) => {
       const b = e.target.closest("[data-x]"); if (!b) return;
@@ -699,7 +699,7 @@
       ${opts.map((o, i) => `<button class="opt" data-pick="${i}" style="animation-delay:${i * 0.03}s"><span class="nm"><b>${esc(o.name)}</b><small>${esc(o.serving)} · ${esc(o.station)}</small></span><span class="num"><b>${r0(o.cal)} cal</b>${r0(o.protein)}g pro</span></button>`).join("") || `<p class="hint">No other options fit your preferences.</p>`}
       ${(cur.qty || 1) > 1 ? `<button class="opt" data-half="1"><span class="nm"><b>Just one serving</b><small>Instead of ${cur.qty}</small></span></button>` : `<button class="opt" data-double="1"><span class="nm"><b>Make it a double</b><small>Two servings of ${esc(cur.name)}</small></span></button>`}
       <button class="opt" data-drop="1"><span class="nm"><b>Remove it</b><small>Skip this dish</small></span></button>
-      <button class="opt never" data-never="1"><span class="nm"><b>Never suggest ${esc(cur.name)}</b><small>PlatePlan will stop picking it for you</small></span></button>`,
+      <button class="opt never" data-never="1"><span class="nm"><b>Never suggest ${esc(cur.name)}</b><small>Fork U will stop picking it for you</small></span></button>`,
       (e) => {
         const b = e.target.closest("button"); if (!b) return;
         lockMeal(mealName);
@@ -887,7 +887,7 @@
         <button class="btn dark" data-ai="1">Figure out the nutrition</button>
         <label class="btn pop photo-btn">Snap my dining hall plate<input type="file" accept="image/*" capture="environment" id="ai-photo" hidden></label>
         <div id="photo-out"></div></div><p class="or">or enter it yourself</p>` :
-        `<div class="ai-box"><b>Coming soon:</b> just type "I had a Chipotle bowl" or snap a photo of your plate, and PlatePlan works out the nutrition.</div>`}
+        `<div class="ai-box"><b>Coming soon:</b> just type "I had a Chipotle bowl" or snap a photo of your plate, and Fork U works out the nutrition.</div>`}
       <div class="quick">${QUICK.map((q, i) => `<button data-q="${i}">${esc(q[0])}</button>`).join("")}</div>
       <div class="form">
         <label>Food<input id="lg-name" placeholder="Chicken Caesar wrap"></label>
@@ -989,7 +989,7 @@
   function renderGate() {
     closeSheet();
     app.innerHTML = `<section class="ob gate">${floatWords()}
-      <div class="ob-top"><button class="logo" data-top aria-label="PlatePlan, back to top">Plate<span>Plan</span></button></div>
+      <div class="ob-top"><button class="logo" data-top aria-label="Fork U, back to top">Fork <span>U</span></button></div>
       <div class="ob-body"><div class="step"><div class="kicker">PLATEPLAN · FOR COLLEGE STUDENTS</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
         <p class="sub">Sign in or create your free account to get started. Your goals, tastes and plans stay saved on every device.</p>
@@ -1036,7 +1036,7 @@
   function openAccount() {
     const u = Acct.user();
     if (!u) {
-      openSheet(`<h2>Save your PlatePlan</h2>
+      openSheet(`<h2>Save your plan</h2>
         <p class="hint">Sign in to keep your goals, tastes and meal plans on every device. Your phone and laptop stay in sync.</p>
         <ul class="acct-perks"><li>Same plan on your phone and laptop</li><li>It keeps learning what you like</li><li>We only see your name and email. <a href="../privacy.html" target="_blank">Privacy</a></li></ul>
         <div id="gbtn" class="gbtn"></div>`);
@@ -1217,7 +1217,7 @@
   }
   darkMQ.addEventListener && darkMQ.addEventListener("change", applyTheme);
 
-  // Show what PlatePlan has picked up, in plain words, and let people fix it.
+  // Show what Fork U has picked up, in plain words, and let people fix it.
   const VALUE_TEXT = {
     protein: ["Goes for high-protein plates", "Prefers lighter, lower-protein plates"],
     veg: ["Likes a veggie side", "Usually skips the veggies"],
@@ -1239,14 +1239,14 @@
       .map(([slug]) => { const h = sc.halls.find((x) => x.slug === slug); return h ? `<button class="chip on" data-lforget="h:${slug}">${esc(h.name)} ✕</button>` : ""; });
     const hid = learn.hidden.map((h, i) => `<button class="chip hid" data-unhide="${i}">${esc(h)} ✕</button>`);
     const empty = !habits.length && !liked.length && !meh.length && !hallRows.length && !hid.length;
-    openSheet(`<h2>What PlatePlan learned</h2>
-      <p class="hint">PlatePlan watches what you eat, what you swap and which plates you pick, then leans your plans that way. Tap anything that's wrong to remove it.</p>
+    openSheet(`<h2>What Fork U learned</h2>
+      <p class="hint">Fork U watches what you eat, what you swap and which plates you pick, then leans your plans that way. Tap anything that's wrong to remove it.</p>
       ${empty ? `<p class="hint"><b>Nothing yet.</b> Tap "I ate this" after meals and swap dishes you don't want. After a few days your plans will start to feel like yours.</p>` : ""}
       ${habits.length ? `<div class="set-sec">How you like to eat</div><div class="lrows">${habits.join("")}</div>` : ""}
       ${liked.length ? `<div class="set-sec">Foods you go for</div><div class="chips">${liked.join("")}</div>` : ""}
       ${meh.length ? `<div class="set-sec">Foods you tend to swap out</div><div class="chips">${meh.join("")}</div>` : ""}
       ${hallRows.length ? `<div class="set-sec">Where you eat</div><div class="chips">${hallRows.join("")}</div>` : ""}
-      ${hid.length ? `<div class="set-sec">Dishes PlatePlan stopped suggesting</div><div class="chips">${hid.join("")}</div>` : ""}
+      ${hid.length ? `<div class="set-sec">Dishes Fork U stopped suggesting</div><div class="chips">${hid.join("")}</div>` : ""}
       ${empty ? "" : `<button class="btn ghost danger-btn" data-lreset="1">Start fresh</button>`}`, (e) => {
       const f = e.target.closest("[data-lforget]"), u = e.target.closest("[data-unhide]"), r = e.target.closest("[data-lreset]");
       if (f) { const [t, k] = f.dataset.lforget.split(":"); if (t === "v") delete (learn.values || {})[k]; if (t === "c") delete (learn.cats || {})[k]; if (t === "h") delete (learn.halls || {})[k]; }
@@ -1278,10 +1278,10 @@
         ${row("prefs", "", "Goal, diet and dining halls", "Change your answers from setup")}
         ${row("mealsn", "", "Meals and snacks", `${profile.mealsPerDay == 2 ? "2" : "3"} meals · ${Number(profile.snacks) || "no"} snack${Number(profile.snacks) === 1 ? "" : "s"}`)}
         ${row("school", "", "School", esc(sc.name))}
-        ${row("learned", "", "What PlatePlan learned about you", (learn.events || 0) ? `From ${learn.events} meal${learn.events === 1 ? "" : "s"} you ate, swapped or picked` : "It learns as you eat, swap and pick meals")}
+        ${row("learned", "", "What Fork U learned about you", (learn.events || 0) ? `From ${learn.events} meal${learn.events === 1 ? "" : "s"} you ate, swapped or picked` : "It learns as you eat, swap and pick meals")}
       </div>
       ${Acct.enabled() ? `<div class="set-sec">Account</div><div class="set-list">${row("account", "", u ? esc(u.name || "Your account") : "Sign in", u ? esc(u.email) : "Save your plan on every device")}</div>` : ""}
-      <p class="set-foot">PlatePlan beta · <a href="../privacy.html" target="_blank">Privacy</a> · <a href="../" target="_blank">About</a></p>`, (e) => {
+      <p class="set-foot">Fork U beta · <a href="../privacy.html" target="_blank">Privacy</a> · <a href="../" target="_blank">About</a></p>`, (e) => {
       const ps = e.target.closest("[data-pst]");
       if (ps) { profile.planStyle = ps.dataset.pst; store.set("profile", profile); closeSheet(); renderToday(false); toast("Plan rebuilt: " + PLAN_STYLES.find((x) => x[0] === ps.dataset.pst)[1]); return; }
       const th = e.target.closest("[data-th]");
