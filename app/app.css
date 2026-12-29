@@ -391,3 +391,57 @@ button.logo { background:none; border:0; padding:0; cursor:pointer; }
 .choices.schools [hidden], .school-none[hidden] { display:none !important; }
 .school-none { color:var(--muted); padding:8px 4px; }
 .sheet { overscroll-behavior:contain; touch-action:pan-y; }
+
+/* ---------- Computer layout: summary on the left, meals in the middle, handy panels on the right ---------- */
+.rail, .wide { display:none; }
+.panel { background:var(--card); border-radius:24px; padding:18px; box-shadow:0 10px 30px rgba(13,59,39,.07); animation:cardIn .6s .1s var(--ease) both; }
+.panel h3 { font-size:19px; }
+.panel > p { color:var(--muted); font-size:14px; line-height:1.4; margin-top:4px; }
+.panel .hrows { margin-top:12px; }
+.panel .hrow { background:var(--soft); padding:10px 14px; }
+.panel .hrow div { display:grid; gap:2px; font-size:13px; }
+.panel .week { gap:4px; }
+.panel .week i { width:32px; height:32px; }
+.lvl-line { display:flex; align-items:center; gap:10px; margin-top:16px; font-size:14px; }
+.lvl-line .lvl-bar { flex:1; height:8px; background:var(--soft); }
+.lvl-line .lvl-bar i { background:var(--pop); }
+.panel-link { border:0; background:none; padding:4px 0; color:var(--accent); font-weight:750; font-size:14px; text-decoration:underline; text-underline-offset:3px; }
+.hrows + .panel-link { margin-top:10px; }
+.ql { display:flex; gap:8px; margin-top:12px; }
+.ql input { flex:1; font:inherit; font-size:15px; padding:11px 13px; border:2px solid var(--line); border-radius:14px; background:var(--bg); color:var(--text); }
+.ql button { border:0; border-radius:14px; background:var(--pop); color:#fff; font-weight:800; font-size:15px; padding:0 16px; }
+.top-btn { border:0; border-radius:99px; padding:10px 18px; font-weight:800; font-size:14px; background:rgba(246,241,230,.12); color:var(--cream); transition:transform .2s var(--ease); }
+.top-btn.go { background:var(--pop); color:#fff; }
+.top-btn:hover { transform:translateY(-1px); }
+
+@media (min-width:1000px) {
+  .wide { display:block; }
+  .fab, .dash .habit-strip, .dash .nudge { display:none; }
+  .top { padding:14px max(28px, calc((100vw - 1320px) / 2 + 28px)); }
+  .dash { max-width:1320px; margin:0 auto; padding:26px 28px 60px; display:grid; grid-template-columns:350px minmax(0, 1fr); grid-template-rows:auto 1fr; gap:22px; align-items:start; }
+  .hero { grid-column:1; border-radius:28px; padding:20px; }
+  .rail { grid-column:1; display:grid; gap:18px; }
+  .dash .wrap { grid-column:2; grid-row:1 / span 2; max-width:none; width:100%; margin:0; padding:0; }
+  .wrap > :first-child, .wrap > .nudge:first-child + * { margin-top:0; }
+  .days { display:grid; grid-template-columns:repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow:column; gap:5px; overflow:visible; padding:0 0 18px; }
+  .day { padding:8px 0; border-radius:13px; font-size:13px; }
+  .day small { font-size:10px; }
+  .hero-grid { grid-template-columns:1fr; gap:18px; }
+  .ring { width:190px; height:190px; margin:0 auto; }
+  .ring-mid b { font-size:42px; }
+  .hero h1 { font-size:30px; }
+  .meal { padding:24px; }
+  .stamp { right:24px; top:66px; }
+  .choices.schools { grid-template-columns:1fr 1fr; }
+  .toast { bottom:10px; }
+  /* Sheets open as a centered window instead of sliding up from the bottom */
+  .sheet { inset:0; margin:auto; height:fit-content; max-height:86vh; border-radius:28px; padding:26px 28px 28px; animation:winIn .28s var(--ease) both; }
+  .sheet::before { display:none; }
+}
+@keyframes winIn { from { opacity:0; transform:translateY(18px) scale(.98); } }
+@media (min-width:1280px) {
+  .dash { grid-template-columns:350px minmax(0, 1fr) 310px; grid-template-rows:auto; }
+  .hero { position:sticky; top:94px; max-height:calc(100vh - 114px); overflow:auto; scrollbar-width:thin; }
+  .rail { grid-column:3; }
+  .dash .wrap { grid-row:1; }
+}
