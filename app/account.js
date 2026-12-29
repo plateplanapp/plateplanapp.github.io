@@ -59,7 +59,36 @@
   let status = "";
   function setStatus(s) { status = s; listeners.forEach((f) => f(s)); }
 
+  async function finish(credential) {
+    const j = await call("/auth/google", { method: "POST", body: JSON.stringify({ credential }) });
+    acct = { token: j.token, user: j.user, t: 0 }; write(acct);
+    const saved = j.data && Object.keys(j.data).some((k) => k !== "_t");
+    if (saved) { apply(j.data); acct.t = j.data._t || Date.now(); write(acct); }
+    else await push();
+    setStatus("saved");
+    return !!saved;
+  }
+  // Opened from an iPhone home screen, Google's pop-up never comes back, so the whole page goes to Google instead.
+  // A one-time code (nonce) proves the sign-in that comes back is the one this phone started.
+  const REDIRECT = window.navigator.standalone === true, NONCE = "ppnonce";
+  function newNonce() {
+    const n = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+    try { localStorage.setItem(NONCE, n); } catch (e) {}
+    return n;
+  }
+
   window.PPAccount = {
+    // Back from Google on an iPhone home-screen app? Resolves null (not returning), "failed", "fresh" or "new".
+    async returned() {
+      const m = /^#signin=(.+)$/.exec(location.hash); if (!m) return null;
+      history.replaceState(null, "", location.pathname + location.search);
+      let want = null; try { want = localStorage.getItem(NONCE); localStorage.removeItem(NONCE); } catch (e) {}
+      try {
+        const p = JSON.parse(atob(m[1].split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+        if (!want || p.nonce !== want) return "failed";
+        return (await finish(m[1])) ? "fresh" : "new";
+      } catch (e) { return "failed"; }
+    },
     enabled: () => !!(API && CLIENT_ID),
     user: () => (acct ? acct.user : null),
     status: () => status,
@@ -71,20 +100,15 @@
     button(el, done) {
       if (!this.enabled()) { el.textContent = "Accounts are coming soon."; return; }
       const draw = () => {
-        google.accounts.id.initialize({
+        google.accounts.id.initialize(Object.assign({
           client_id: CLIENT_ID,
           callback: async (res) => {
             el.innerHTML = '<p class="hint">Signing you in…</p>';
             try {
-              const j = await call("/auth/google", { method: "POST", body: JSON.stringify({ credential: res.credential }) });
-              acct = { token: j.token, user: j.user, t: 0 }; write(acct);
-              const saved = j.data && Object.keys(j.data).some((k) => k !== "_t");
-              if (saved) { apply(j.data); acct.t = j.data._t || Date.now(); write(acct); }
-              else await push();
-              setStatus("saved"); done && done(!!saved);
+              const saved = await finish(res.credential); done && done(saved);
             } catch (e) { el.innerHTML = '<p class="hint">Sign-in didn\'t work. Please try again.</p>'; }
           },
-        });
+        }, REDIRECT ? { ux_mode: "redirect", login_uri: API + "/auth/google/redirect", nonce: newNonce() } : {}));
         el.innerHTML = "";
         google.accounts.id.renderButton(el, { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", width: Math.min(320, el.clientWidth || 320) });
       };
