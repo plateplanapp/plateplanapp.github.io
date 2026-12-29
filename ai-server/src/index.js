@@ -101,6 +101,16 @@ estimate. If unsure between similar dishes, choose the closest one rather than l
 
 function allowedOrigins(env) { return (env.ALLOWED_ORIGINS || "").split(",").map((s) => s.trim()).filter(Boolean); }
 
+// iPhone home-screen apps can't use Google's sign-in pop-up, so Google posts the result here and we hand it back
+// to the app. It rides after the # so it never reaches a server log. The app checks it started this sign-in,
+// then sends it to /auth/google, which verifies it like any other sign-in.
+async function signInRedirect(req, env) {
+  let cred = "";
+  if (req.method === "POST") { try { cred = String((await req.formData()).get("credential") || ""); } catch {} }
+  const ok = cred.length < 5000 && /^[\w-]+\.[\w-]+\.[\w-]+$/.test(cred);
+  return new Response(null, { status: 303, headers: { location: env.APP_URL + "#signin=" + (ok ? cred : "failed"), "cache-control": "no-store", "referrer-policy": "no-referrer" } });
+}
+
 function cors(req, env) {
   const origin = req.headers.get("origin") || "";
   const allowed = allowedOrigins(env);
@@ -166,6 +176,7 @@ export default {
     const h = cors(req, env);
     if (req.method === "OPTIONS") return new Response(null, { headers: h });
     const path = new URL(req.url).pathname;
+    if (path === "/auth/google/redirect") return signInRedirect(req, env);
     if (path.startsWith("/auth/") || path.startsWith("/me")) {
       try { const [out, status] = await accounts(req, env, path); return json(out, status, h); }
       catch { return json({ error: "Something went wrong" }, 500, h); }

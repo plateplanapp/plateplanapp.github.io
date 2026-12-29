@@ -11,7 +11,7 @@
     get(k, d) { try { const v = localStorage.getItem("pp:" + k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem("pp:" + k, JSON.stringify(v)); } catch (e) {} if (window.PPAccount) PPAccount.changed(); },
   };
-  const Acct = window.PPAccount || { enabled: () => false, user: () => null, on() {}, pull: async () => false };
+  const Acct = window.PPAccount || { enabled: () => false, user: () => null, on() {}, pull: async () => false, returned: async () => null };
 
   let profile = store.get("profile", null);
   let learn = store.get("learn", { scores: {}, hidden: [] });
@@ -364,7 +364,7 @@
       </section>
       <main class="wrap">
         ${isDemo ? "" : diningAlert()}${shortNote()}
-        ${nudgeCard()}
+        ${nudgeCard()}${installCard()}
         ${mealCards()}
         ${plan.extras.length ? `<section class="extras"><h3>Other food today</h3><ul class="items">${plan.extras.map((x, i) => `<li class="it"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.note || "Logged by you")}</small></span><span class="num"><b>${r0(x.cal)} cal</b>${r0(x.protein)}g protein</span><button class="swap" data-rmextra="${i}" aria-label="Remove">✕</button></li>`).join("")}</ul></section>` : ""}
         <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:28px">Nutrition comes from ${esc(school().name)}'s posted dining menu. Always double-check allergens with dining staff.</p>
@@ -649,6 +649,8 @@
     if (d.day) { selected = d.day; loadAndShow(d.day); window.scrollTo({ top: 0 }); return; }
     if (d.act === "settings") { openSettings(); return; }
     if (d.act === "progress") { openProgress(); return; }
+    if (d.act === "install") { openInstall(); return; }
+    if (d.act === "noinstall") { store.set("noinstall", true); renderToday(false); toast("OK. It's in Settings if you change your mind."); return; }
     if (d.act === "quicklog") { quickLog(); return; }
     if (d.act === "school") { startOnboarding(true); return; }
     if (d.act === "account") { openAccount(); return; }
@@ -1220,6 +1222,27 @@
       : ["", "Start a streak today", "Tap “I ate this” after each meal. Hit your goal to earn badges and level up."];
     return `<div class="nudge"><span class="em">${em}</span><span><b>${b}</b><small>${sm}</small></span></div>`;
   }
+  // ---------------- Phone app ----------------
+  const isApp = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent), isPhone = isIOS || /android/i.test(navigator.userAgent);
+  let installEvt = null;
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installEvt = e; });
+  if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+  // Offered once people have logged a meal, and never again after they say no.
+  function installCard() {
+    if (!isPhone || isApp() || store.get("noinstall", false) || !habitStats().meals) return "";
+    return `<div class="nudge install"><span><b>Get the Fork U app</b><small>One tap from your home screen, and it opens even with no signal.</small>
+      <span class="meal-actions"><button class="mini go" data-act="install">Add to my phone</button><button class="mini" data-act="noinstall">No thanks</button></span></span></div>`;
+  }
+  async function openInstall() {
+    if (installEvt) { const ev = installEvt; installEvt = null; ev.prompt(); const r = await ev.userChoice; if (r.outcome === "accepted") toast("Fork U is on your home screen"); return; }
+    const steps = isIOS ? ["Open <b>forku.app/app</b> in Safari", "Tap the <b>Share</b> button. If you don't see it, tap the three dots first", "Scroll down and tap <b>Add to Home Screen</b>, then <b>Add</b>"]
+      : isPhone ? ["Open <b>forku.app/app</b> in Chrome", "Tap the <b>three dots</b> at the top right", "Tap <b>Add to Home screen</b>, then <b>Install</b>"]
+      : ["On your phone, open <b>forku.app/app</b> in Safari or Chrome", "Go to <b>Settings</b>, then <b>Get the phone app</b>", "Follow the steps for your phone"];
+    openSheet(`<h2>Get the phone app</h2><p class="hint">It's free and takes about 10 seconds. No app store needed.</p>
+      <ol class="steps">${steps.map((x) => `<li><span>${x}</span></li>`).join("")}</ol>
+      ${Acct.enabled() && !Acct.user() ? `<p class="hint">You're using Fork U as a guest. Sign in here first, then in the app, so your plan comes with you.</p>` : ""}`, () => {});
+  }
   function weekDots(h) {
     const today = todayISO(), week = [];
     for (let i = 6; i >= 0; i--) { const d = addDays(today, -i), r = h.days[d]; week.push(`<div>${fmtDay(d, { weekday: "narrow" })}<i class="${r && r.g ? "goal" : r && r.m ? "on" : ""} ${d === today ? "today" : ""}">${r && r.g ? "" : r && r.m ? "" : ""}</i></div>`); }
@@ -1309,6 +1332,7 @@
         ${row("mealsn", "", "Meals and snacks", `${profile.mealsPerDay == 2 ? "2" : "3"} meals · ${Number(profile.snacks) || "no"} snack${Number(profile.snacks) === 1 ? "" : "s"}`)}
         ${row("school", "", "School", esc(sc.name))}
         ${row("learned", "", "What Fork U learned about you", (learn.events || 0) ? `From ${learn.events} meal${learn.events === 1 ? "" : "s"} you ate, swapped or picked` : "It learns as you eat, swap and pick meals")}
+        ${isApp() ? "" : row("install", "", "Get the phone app", "Add Fork U to your home screen")}
       </div>
       ${Acct.enabled() ? `<div class="set-sec">Account</div><div class="set-list">${row("account", "", u ? esc(u.name || "Your account") : "Sign in", u ? esc(u.email) : "Save your plan on every device")}</div>` : ""}
       <p class="set-foot">Fork U beta · <a href="../privacy.html" target="_blank">Privacy</a> · <a href="../" target="_blank">About</a></p>`, (e) => {
@@ -1329,6 +1353,7 @@
       if (a === "school") { closeSheet(); startOnboarding(true); return; }
       if (a === "account") { openAccount(); return; }
       if (a === "learned") { openLearned(); return; }
+      if (a === "install") { openInstall(); return; }
     });
   }
 
@@ -1338,7 +1363,13 @@
   app.addEventListener("click", (e) => (profile && !app.querySelector(".ob") ? onTodayClick(e) : onObClick(e)));
   app.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "ql-text") quickLog(); });
   applyTheme();
-  startApp();
+  const back = location.hash.startsWith("#signin=");
+  if (back) app.innerHTML = `<section class="building"><div><div class="plate-spin"></div><h2>Signing you in…</h2></div></section>`;
+  Acct.returned().then((r) => {
+    if (r === "fresh" || r === "new") reloadFromStorage();
+    startApp();
+    if (r) toast(r === "failed" ? "Sign-in didn't work. Please try again." : r === "fresh" ? "Welcome back! Your plan is loaded." : "Signed in. Your plan is saved.");
+  });
   // Signed in? Grab anything newer saved from another device.
   Acct.pull().then((changed) => { if (changed) { reloadFromStorage(); toast("Synced from your account"); } });
 })();

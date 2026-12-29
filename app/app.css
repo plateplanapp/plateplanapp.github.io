@@ -392,6 +392,14 @@ button.logo { background:none; border:0; padding:0; cursor:pointer; }
 .school-none { color:var(--muted); padding:8px 4px; }
 .sheet { overscroll-behavior:contain; touch-action:pan-y; }
 
+/* ---------- Phone app ---------- */
+.top { padding-top:calc(14px + env(safe-area-inset-top)); }
+.ob { padding-top:calc(22px + env(safe-area-inset-top)); }
+.install .meal-actions { margin-top:10px; }
+.steps { list-style:none; counter-reset:s; padding:0; margin:18px 0 12px; display:grid; gap:10px; }
+.steps li { counter-increment:s; display:flex; gap:12px; align-items:center; background:var(--card); border-radius:16px; padding:14px; line-height:1.4; }
+.steps li::before { content:counter(s); flex:none; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; background:var(--green); color:var(--lime); font-weight:850; }
+
 /* ---------- Computer layout: summary on the left, meals in the middle, handy panels on the right ---------- */
 .rail, .wide { display:none; }
 .panel { background:var(--card); border-radius:24px; padding:18px; box-shadow:0 10px 30px rgba(13,59,39,.07); animation:cardIn .6s .1s var(--ease) both; }
