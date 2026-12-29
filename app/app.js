@@ -339,8 +339,8 @@
 
     app.innerHTML = `
       <header class="top"><button class="logo" data-top aria-label="Fork U, back to top">Fork <span>U</span></button>
-        <div class="top-btns">${acctBtn()}<button class="icon-btn" data-act="settings" aria-label="Settings">⚙︎</button></div></header>
-      <section class="hero">
+        <div class="top-btns"><button class="top-btn wide" data-act="shuffle">New plan</button><button class="top-btn go wide" data-act="log">+ Log food</button>${acctBtn()}<button class="icon-btn" data-act="settings" aria-label="Settings">⚙︎</button></div></header>
+      <div class="dash"><section class="hero">
         ${habitStrip()}
         <div class="days" role="tablist">${days.map((d) => `<button class="day ${d === selected ? "on" : ""}" data-day="${d}" role="tab" aria-selected="${d === selected}">${fmtDay(d, { weekday: "short" })}<small>${fmtDay(d, { month: "short", day: "numeric" })}</small></button>`).join("")}</div>
         ${isDemo ? `<div class="demo-note">${esc(school().short)} dining halls are closed right now, so this is a real menu from ${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}. Fresh menus start when classes do.</div>` : ""}
@@ -369,6 +369,7 @@
         ${plan.extras.length ? `<section class="extras"><h3>Other food today</h3><ul class="items">${plan.extras.map((x, i) => `<li class="it"><span class="nm"><b>${esc(x.name)}</b><small>${esc(x.note || "Logged by you")}</small></span><span class="num"><b>${r0(x.cal)} cal</b>${r0(x.protein)}g protein</span><button class="swap" data-rmextra="${i}" aria-label="Remove">✕</button></li>`).join("")}</ul></section>` : ""}
         <p style="text-align:center;color:var(--muted);font-size:13px;margin-top:28px">Nutrition comes from ${esc(school().name)}'s posted dining menu. Always double-check allergens with dining staff.</p>
       </main>
+      ${sideRail()}</div>
       <nav class="fab"><button data-act="log">+ Log food</button><button class="alt" data-act="shuffle">New plan</button></nav>`;
 
     if (animate) requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -452,13 +453,38 @@
     const gaps = cover.gaps.filter((g) => !plan.meals.some((m) => m.name === g));
     return order.map((n) => { const m = plan.meals.find((x) => x.name === n); return m ? mealCard(m) : gaps.includes(n) ? gapCard(n) : ""; }).join("");
   }
-  function openHours() {
+  function hourRows() {
     const sc = school(), mine = new Set(profile.halls || []);
-    const rows = sc.halls.filter((h) => !h.kosher || (profile.diet || []).includes("kosher") || mine.has(h.slug)).map((h) => {
+    return sc.halls.filter((h) => !h.kosher || (profile.diet || []).includes("kosher") || mine.has(h.slug)).map((h) => {
       const loc = day.locations.find((l) => l.slug === h.slug);
       const meals = ["Breakfast", "Lunch", "Dinner"].map((n) => { const m = loc && loc.meals.find((x) => x.name === n); return `<span class="${m ? "" : "off"}">${n}: ${m ? esc(m.hours || "open") : "closed"}</span>`; });
       return `<div class="hrow ${loc ? "" : "shut"}"><b>${esc(h.name)}${h.exchange ? ` <small>${esc(exLabel())}</small>` : ""}</b>${loc ? `<div>${meals.join("")}</div>` : `<div><span class="off">Closed all day</span></div>`}</div>`;
     });
+  }
+  // Extra panels that fill the side of a computer screen. Phones hide them: the same things live in sheets there.
+  function sideRail() {
+    const st = habitStats();
+    return `<aside class="rail">
+      <section class="panel"><h3>Ate something else?</h3><p>Type it and we'll rebalance the rest of your day.</p>
+        <div class="ql"><input id="ql-text" maxlength="300" placeholder="Turkey sub and chips" aria-label="What did you eat?"><button data-act="quicklog">Log</button></div></section>
+      <section class="panel"><h3>Your week</h3><p>${st.streak ? `${st.streak}-day streak. Best ever: ${st.best} day${st.best === 1 ? "" : "s"}.` : "Tap “I ate this” on a meal to start a streak."}</p>
+        <div class="week">${weekDots(loadHabits())}</div>
+        <div class="lvl-line"><span>Level <b>${st.level}</b></span><span class="lvl-bar"><i style="width:${st.lvlPct}%"></i></span><button class="panel-link" data-act="progress">See badges</button></div></section>
+      <section class="panel"><h3>Dining hours</h3><p>${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}</p>
+        ${railHours()}</section></aside>`;
+  }
+  // Open halls get a row each; closed ones share one line so the panel stays short.
+  function railHours() {
+    const rows = hourRows(), open = rows.filter((r) => !r.includes('"hrow shut"')), shut = rows.length - open.length;
+    return `${open.length ? `<div class="hrows">${open.join("")}</div>` : ""}${shut ? `<button class="panel-link" data-act="hours">${open.length ? `${shut} more closed today` : "Everything is closed today"}</button>` : ""}`;
+  }
+  function quickLog() {
+    const text = $("#ql-text").value.trim(); if (!text) { $("#ql-text").focus(); return; }
+    openLog();
+    if (AI_URL) { $("#ai-text").value = text; aiFill($("#sheet [data-ai]")).then(() => { const f = $("#lg-name"); if (f && f.value) $("#sheet [data-save]").scrollIntoView({ block: "end" }); }); } else $("#lg-name").value = text;
+  }
+  function openHours() {
+    const sc = school(), rows = hourRows();
     openSheet(`<h2>Dining hours</h2><p class="hint">${fmtDay(selected, { weekday: "long", month: "long", day: "numeric" })}, from ${esc(sc.short)}'s posted menus.</p><div class="hrows">${rows.join("")}</div>`, () => {});
   }
 
@@ -623,6 +649,7 @@
     if (d.day) { selected = d.day; loadAndShow(d.day); window.scrollTo({ top: 0 }); return; }
     if (d.act === "settings") { openSettings(); return; }
     if (d.act === "progress") { openProgress(); return; }
+    if (d.act === "quicklog") { quickLog(); return; }
     if (d.act === "school") { startOnboarding(true); return; }
     if (d.act === "account") { openAccount(); return; }
     if (d.act === "targets") { openTargets(); return; }
@@ -1193,13 +1220,16 @@
       : ["", "Start a streak today", "Tap “I ate this” after each meal. Hit your goal to earn badges and level up."];
     return `<div class="nudge"><span class="em">${em}</span><span><b>${b}</b><small>${sm}</small></span></div>`;
   }
-  function openProgress() {
-    const h = loadHabits(), st = habitStats(h), today = todayISO();
-    const week = [];
+  function weekDots(h) {
+    const today = todayISO(), week = [];
     for (let i = 6; i >= 0; i--) { const d = addDays(today, -i), r = h.days[d]; week.push(`<div>${fmtDay(d, { weekday: "narrow" })}<i class="${r && r.g ? "goal" : r && r.m ? "on" : ""} ${d === today ? "today" : ""}">${r && r.g ? "" : r && r.m ? "" : ""}</i></div>`); }
+    return week.join("");
+  }
+  function openProgress() {
+    const h = loadHabits(), st = habitStats(h);
     openSheet(`<h2>Your progress</h2>
-      <p class="hint">${st.streak ? `${st.streak}-day streak. Best ever: ${st.best} days.` : "Log a meal today to start a streak."}</p>
-      <div class="week">${week.join("")}</div>
+      <p class="hint">${st.streak ? `${st.streak}-day streak. Best ever: ${st.best} day${st.best === 1 ? "" : "s"}.` : "Log a meal today to start a streak."}</p>
+      <div class="week">${weekDots(h)}</div>
       <div class="stats3"><div><b>${st.meals}</b><small>meals logged</small></div><div><b>${st.goals}</b><small>goal days</small></div><div><b>${st.tried}</b><small>dishes tried</small></div></div>
       <div class="lvl-big"><b>Level ${st.level}</b> · ${st.xp} XP<small style="float:right;color:var(--muted)">${st.toNext} XP to level ${st.level + 1}</small><span class="lvl-bar"><i style="width:${st.lvlPct}%"></i></span></div>
       <div class="set-sec">Badges · ${h.badges.length} of ${BADGES.length}</div>
@@ -1306,6 +1336,7 @@
   // The logo takes you back to the top of the page.
   app.addEventListener("click", (e) => { if (e.target.closest("[data-top]")) { e.stopImmediatePropagation(); window.scrollTo({ top: 0, behavior: "smooth" }); } }, true);
   app.addEventListener("click", (e) => (profile && !app.querySelector(".ob") ? onTodayClick(e) : onObClick(e)));
+  app.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "ql-text") quickLog(); });
   applyTheme();
   startApp();
   // Signed in? Grab anything newer saved from another device.
