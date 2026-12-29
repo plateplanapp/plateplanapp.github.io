@@ -143,7 +143,7 @@
     const s = STEPS[stepIx];
     let body = "", canNext = true;
     if (stepIx === -1) {
-      body = `<div class="step"><div class="kicker">PLATEPLAN · FOR COLLEGE STUDENTS</div>
+      body = `<div class="step"><div class="kicker">YOUR DINING HALL MEAL PLANNER</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
         <p class="sub">Answer a few quick questions. We'll read every dish in your dining halls and build your day around your goal.</p></div>`;
     } else if (s === "school") {
@@ -1019,7 +1019,7 @@
     closeSheet();
     app.innerHTML = `<section class="ob gate">${floatWords()}
       <div class="ob-top"><button class="logo" data-top aria-label="Fork U, back to top">Fork <span>U</span></button></div>
-      <div class="ob-body"><div class="step"><div class="kicker">PLATEPLAN · FOR COLLEGE STUDENTS</div>
+      <div class="ob-body"><div class="step"><div class="kicker">YOUR DINING HALL MEAL PLANNER</div>
         <h1>Today's menu,<br><em>planned for you.</em></h1>
         <p class="sub">Sign in or create your free account to get started. Your goals, tastes and plans stay saved on every device.</p>
         <div id="gate-btn" class="gbtn gate-btn"></div>
@@ -1029,7 +1029,7 @@
       reloadFromStorage();
       selected = null; startApp();
       toast(!profile ? "You're in! Let's set up your plan." : fresh ? "Welcome back! Your plan is loaded." : "Signed in. Your plan is saved.");
-    });
+    }, true);
   }
   // Guest mode: skip sign-in, everything stays on this device.
   app.addEventListener("click", (e) => {
@@ -1335,7 +1335,7 @@
         ${isApp() ? "" : row("install", "", "Get the phone app", "Add Fork U to your home screen")}
       </div>
       ${Acct.enabled() ? `<div class="set-sec">Account</div><div class="set-list">${row("account", "", u ? esc(u.name || "Your account") : "Sign in", u ? esc(u.email) : "Save your plan on every device")}</div>` : ""}
-      <p class="set-foot">Fork U beta · <a href="../privacy.html" target="_blank">Privacy</a> · <a href="../" target="_blank">About</a></p>`, (e) => {
+      <p class="set-foot">Fork U beta · <a href="../privacy.html" target="_blank">Privacy</a> · <a href="../?about" target="_blank">About</a></p>`, (e) => {
       const ps = e.target.closest("[data-pst]");
       if (ps) { profile.planStyle = ps.dataset.pst; store.set("profile", profile); closeSheet(); renderToday(false); toast("Plan rebuilt: " + PLAN_STYLES.find((x) => x[0] === ps.dataset.pst)[1]); return; }
       const th = e.target.closest("[data-th]");

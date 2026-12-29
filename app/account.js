@@ -65,9 +65,11 @@
     const saved = j.data && Object.keys(j.data).some((k) => k !== "_t");
     if (saved) { apply(j.data); acct.t = j.data._t || Date.now(); write(acct); }
     else await push();
+    try { localStorage.removeItem(OUT); } catch (e) {}
     setStatus("saved");
     return !!saved;
   }
+  const OUT = "ppsignedout"; // set when someone signs out on purpose (never synced)
   // Opened from an iPhone home screen, Google's pop-up never comes back, so the whole page goes to Google instead.
   // A one-time code (nonce) proves the sign-in that comes back is the one this phone started.
   const REDIRECT = window.navigator.standalone === true, NONCE = "ppnonce";
@@ -97,11 +99,13 @@
     changed() { if (!acct) return; pending = true; clearTimeout(timer); timer = setTimeout(push, SAVE_DELAY); },
     // Draws Google's button into el. done(fresh) runs after sign-in;
     // fresh = true when this device's data was replaced by your saved data.
-    button(el, done) {
+    // auto = true also lets Google sign a returning person back in by itself, unless they chose to sign out here.
+    button(el, done, auto) {
       if (!this.enabled()) { el.textContent = "Accounts are coming soon."; return; }
       const draw = () => {
         google.accounts.id.initialize(Object.assign({
           client_id: CLIENT_ID,
+          auto_select: !!auto,
           callback: async (res) => {
             el.innerHTML = '<p class="hint">Signing you in…</p>';
             try {
@@ -111,6 +115,8 @@
         }, REDIRECT ? { ux_mode: "redirect", login_uri: API + "/auth/google/redirect", nonce: newNonce() } : {}));
         el.innerHTML = "";
         google.accounts.id.renderButton(el, { theme: "filled_black", size: "large", shape: "pill", text: "continue_with", width: Math.min(320, el.clientWidth || 320) });
+        let out = null; try { out = localStorage.getItem(OUT); } catch (e) {}
+        if (auto && !REDIRECT && !out) google.accounts.id.prompt();
       };
       if (window.google && google.accounts && google.accounts.id) return draw();
       let s = document.querySelector("script[data-gsi]");
@@ -120,6 +126,7 @@
     async signOut() {
       try { await call("/auth/logout", { method: "POST" }); } catch (e) {}
       acct = null; write(null); setStatus("");
+      try { localStorage.setItem(OUT, "1"); google.accounts.id.disableAutoSelect(); } catch (e) {}
     },
     async deleteAccount() {
       await call("/me", { method: "DELETE" });
