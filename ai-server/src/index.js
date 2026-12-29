@@ -9,7 +9,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 
 // ---------- Accounts: Sign in with Google, data kept in Cloudflare KV ----------
 const GOOGLE_JWKS = createRemoteJWKSet(new URL("https://www.googleapis.com/oauth2/v3/certs"));
-const SESSION_DAYS = 90;
+const SESSION_DAYS = 90, RENEW_DAYS = 30;
 const MAX_DATA_BYTES = 256_000;
 
 function newToken() {
@@ -17,10 +17,16 @@ function newToken() {
   return [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
 }
 
+const saveSession = (env, token, uid) =>
+  env.USERS.put("session:" + token, uid, { expirationTtl: SESSION_DAYS * 86400, metadata: { t: Date.now() } });
+
 async function userFromRequest(req, env) {
   const m = /^Bearer ([a-f0-9]{64})$/.exec(req.headers.get("authorization") || "");
   if (!m) return null;
-  return env.USERS.get("session:" + m[1]);
+  const { value: uid, metadata } = await env.USERS.getWithMetadata("session:" + m[1]);
+  // Regular visitors stay signed in: once a month their session gets a fresh 90 days.
+  if (uid && req.method === "GET" && Date.now() - ((metadata && metadata.t) || 0) > RENEW_DAYS * 864e5) await saveSession(env, m[1], uid);
+  return uid;
 }
 
 async function accounts(req, env, path) {
@@ -36,7 +42,7 @@ async function accounts(req, env, path) {
     } catch { return [{ error: "Google sign-in didn't verify" }, 401]; }
     const uid = "g:" + payload.sub;
     const token = newToken();
-    await env.USERS.put("session:" + token, uid, { expirationTtl: SESSION_DAYS * 86400 });
+    await saveSession(env, token, uid);
     const data = await env.USERS.get("data:" + uid, "json");
     return [{ token, user: { name: payload.given_name || payload.name || "", email: payload.email || "", picture: payload.picture || "" }, data }, 200];
   }

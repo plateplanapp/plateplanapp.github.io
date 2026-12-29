@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="en">
-<script>document.documentElement.classList.add("js")</script>
+<script>
+document.documentElement.classList.add("js");
+// Used Fork U on this device before? Go straight to your plan. The app's About link adds ?about to see this page anyway.
+try { if (!/[?&]about\b/.test(location.search) && (localStorage.getItem("pp:acct") || localStorage.getItem("pp:profile"))) location.replace("app/"); } catch (e) {}
+</script>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
