@@ -268,7 +268,7 @@
   ],
   "exchangeLabel": "Dining Dollars",
   "exchangeHint": "Spend Dining Dollars at an MIT caf\u00e9 instead of a dining hall. These spots don't post nutrition, so numbers are rough estimates.",
-  "days": 3
+  "days": 4
  },
  {
   "id": "tufts",
@@ -720,7 +720,7 @@
   ],
   "exchangeLabel": "Quick-service swipe",
   "exchangeHint": "Use a meal swipe at a UCLA quick-service spot or food truck instead of a residential restaurant.",
-  "days": 11
+  "days": 12
  },
  {
   "id": "yale",
@@ -985,7 +985,7 @@
   "exchanges": [],
   "exchangeLabel": "Meal exchange",
   "exchangeHint": "",
-  "days": 2
+  "days": 3
  },
  {
   "id": "wisconsin",
@@ -1084,7 +1084,7 @@
   "exchanges": [],
   "exchangeLabel": "Meal exchange",
   "exchangeHint": "",
-  "days": 3
+  "days": 4
  },
  {
   "id": "stolaf",
@@ -1102,7 +1102,7 @@
   "exchanges": [],
   "exchangeLabel": "Meal exchange",
   "exchangeHint": "",
-  "days": 7
+  "days": 8
  },
  {
   "id": "macalester",
@@ -1120,7 +1120,7 @@
   "exchanges": [],
   "exchangeLabel": "Meal exchange",
   "exchangeHint": "",
-  "days": 5
+  "days": 6
  },
  {
   "id": "georgefox",
